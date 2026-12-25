@@ -1,4 +1,5 @@
 import { GAME_DATA } from '../data/gameData.js';
+import { composeSkillTree, travelLocations } from '../data/skillTree.js';
 import { calculateBuild, compareBuilds, createDefaultBuild, createEmptyBuild } from './calculator.js';
 import {
   decodeBuildFromHash,
@@ -35,11 +36,10 @@ const state = {
   compareId: null,
   savedBuilds: [],
   skillTree: {
-    branch: 'main',
-    inspectedNodeId: null,
-    scale: 1,
-    tx: 0,
-    ty: 0
+    inspectedNodeId: 'technique_anchor',
+    scale: 0.44,
+    tx: 670,
+    ty: -60
   }
 };
 
@@ -129,11 +129,42 @@ function getCompareCalculation() {
 
 function pruneInvalidSkillNodes() {
   const calc = calculateBuild(state.build);
-  const validIds = new Set(calc.skillTree.allNodes.map((n) => n.id));
-  state.build.skillNodes = state.build.skillNodes.filter((id) => validIds.has(id));
-  if (state.skillTree.inspectedNodeId && !validIds.has(state.skillTree.inspectedNodeId)) {
-    state.skillTree.inspectedNodeId = null;
+  const validNodeIds = new Set(calc.skillTree.nodes.map((n) => n.id));
+  const beforeNodes = state.build.skillNodes.length;
+  const beforeDiamonds = state.build.skillDiamonds.length;
+
+  state.build.skillNodes = state.build.skillNodes.filter((id) => validNodeIds.has(id));
+  const activeNodeSet = new Set(state.build.skillNodes);
+
+  // Eliminar nodos huérfanos en cascada
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const id of [...activeNodeSet]) {
+      const n = calc.skillTree.nodeMap.get(id);
+      if (n && n.requiresNodes.length && !n.requiresNodes.some((p) => activeNodeSet.has(p))) {
+        activeNodeSet.delete(id);
+        changed = true;
+      }
+    }
   }
+  state.build.skillNodes = [...activeNodeSet];
+
+  // Eliminar sub-nodos romboidales inválidos o cuyo padre ya no esté activo
+  const validDiamondMap = new Map(calc.skillTree.diamonds.map((d) => [d.id, d]));
+  state.build.skillDiamonds = state.build.skillDiamonds.filter((id) => {
+    const d = validDiamondMap.get(id);
+    return d && activeNodeSet.has(d.parentId);
+  });
+
+  if (state.skillTree.inspectedNodeId && !validNodeIds.has(state.skillTree.inspectedNodeId)) {
+    state.skillTree.inspectedNodeId = calc.skillTree.isHR ? 'hr_predators_stride' : 'technique_anchor';
+  }
+
+  return {
+    prunedNodes: beforeNodes - state.build.skillNodes.length,
+    prunedDiamonds: beforeDiamonds - state.build.skillDiamonds.length
+  };
 }
 
 function buildPlainTextSummary(calc) {
@@ -170,6 +201,7 @@ function renderAll() {
   else if (state.activeView === 'skilltree') renderSkillTreeView(calc);
   else if (state.activeView === 'statistics') renderStatisticsView(calc, diff, compRef);
   else if (state.activeView === 'vows') renderVowsView(calc);
+  else if (state.activeView === 'travel') renderTravelView();
 }
 
 function renderHeaderAndStage(calc, compRef) {
@@ -563,27 +595,21 @@ function renderInventoryView(calc) {
 }
 
 /* =========================================================
-   VISTA 3: SKILL TREE DINÁMICO
+   VISTA 3: SKILL TREE CONSTELACIÓN (BASE + TÉCNICA + HR)
    ========================================================= */
-function getActiveBranchObject(tree) {
-  if (state.skillTree.branch === 'strength') return tree.strength;
-  if (state.skillTree.branch === 'defense') return tree.defense;
-  return tree.main;
-}
-
 function toggleSkillNode(nodeId) {
   const calc = calculateBuild(state.build);
-  const branchObj = getActiveBranchObject(calc.skillTree);
-  const byNode = new Map(branchObj.nodes.map((n) => [n.id, n]));
+  const tree = calc.skillTree;
   const active = new Set(state.build.skillNodes);
 
   if (active.has(nodeId)) {
     active.delete(nodeId);
+    // Cascada: desactivar cualquier descendiente que pierda sus prerequisitos (sin huérfanos)
     let changed = true;
     while (changed) {
       changed = false;
       for (const id of [...active]) {
-        const n = byNode.get(id);
+        const n = tree.nodeMap.get(id);
         if (n && n.requiresNodes.length && !n.requiresNodes.some((p) => active.has(p))) {
           active.delete(id);
           changed = true;
@@ -591,131 +617,209 @@ function toggleSkillNode(nodeId) {
       }
     }
   } else {
+    // Activar nodo y toda su cadena de ancestros necesaria
     const queue = [nodeId];
     while (queue.length) {
       const curr = queue.shift();
       if (active.has(curr)) continue;
       active.add(curr);
-      const n = byNode.get(curr);
+      const n = tree.nodeMap.get(curr);
       if (n && n.requiresNodes.length) {
-        for (const p of n.requiresNodes) if (!active.has(p)) queue.push(p);
+        const hasAnyParent = n.requiresNodes.some((p) => active.has(p));
+        if (!hasAnyParent) queue.push(n.requiresNodes[0]);
       }
     }
   }
 
   state.build.skillNodes = [...active];
+  // Podar rombos huérfanos cuyo padre fue desactivado
+  const dMap = new Map(tree.diamonds.map((d) => [d.id, d]));
+  state.build.skillDiamonds = state.build.skillDiamonds.filter((id) => {
+    const d = dMap.get(id);
+    return d && active.has(d.parentId);
+  });
+
   state.skillTree.inspectedNodeId = nodeId;
+  renderAll();
+}
+
+function toggleSkillDiamond(diamondId) {
+  const calc = calculateBuild(state.build);
+  const d = calc.skillTree.diamonds.find((x) => x.id === diamondId);
+  if (!d) return;
+  const activeNodes = new Set(state.build.skillNodes);
+  if (!activeNodes.has(d.parentId)) {
+    // Activar primero el nodo padre si se pulsa un rombo directamente
+    toggleSkillNode(d.parentId);
+  }
+  const idx = state.build.skillDiamonds.indexOf(diamondId);
+  if (idx >= 0) state.build.skillDiamonds.splice(idx, 1);
+  else state.build.skillDiamonds.push(diamondId);
+  state.skillTree.inspectedNodeId = d.parentId;
   renderAll();
 }
 
 function renderSkillTreeView(calc) {
   const tree = calc.skillTree;
-  const activeBranch = getActiveBranchObject(tree);
-  const activeSet = new Set(state.build.skillNodes);
-  const byNode = new Map(activeBranch.nodes.map((n) => [n.id, n]));
-  const inspected = byNode.get(state.skillTree.inspectedNodeId) || activeBranch.nodes[0] || null;
+  const activeNodeSet = new Set(state.build.skillNodes);
+  const activeDiamondSet = new Set(state.build.skillDiamonds);
+  const { tx, ty, scale } = state.skillTree;
+  const modeClass = scale < 0.72 ? 'mode-constellation' : 'mode-detail';
+
+  const inspected = tree.nodeMap.get(state.skillTree.inspectedNodeId)
+    || tree.nodeMap.get(tree.isHR ? 'hr_predators_stride' : 'technique_anchor')
+    || tree.nodes[0];
   if (inspected) state.skillTree.inspectedNodeId = inspected.id;
 
-  const edgesSvg = [];
-  const extSvg = [];
-  for (const node of activeBranch.nodes) {
-    for (const parentId of node.requiresNodes) {
-      const p = byNode.get(parentId);
-      if (!p) continue;
-      const edgeActive = activeSet.has(node.id) && activeSet.has(parentId);
-      edgesSvg.push(`<line class="st-edge ${edgeActive ? 'active' : ''}" x1="${p.x}" y1="${p.y}" x2="${node.x}" y2="${node.y}" />`);
-    }
-    const exts = Array.isArray(node.extensions) ? node.extensions.slice(0, 3) : [];
-    const side = node.x <= 440 ? -1 : 1;
-    exts.forEach((extName, i) => {
-      const ex = node.x + side * 66;
-      const ey = node.y + (i - (exts.length - 1) / 2) * 26;
-      extSvg.push(`<line class="st-ext-edge" x1="${node.x + side * 24}" y1="${node.y}" x2="${ex - side * 8}" y2="${ey}" />`);
-      extSvg.push(`<polygon class="st-ext-diamond" points="${diamondPoints(ex, ey, 7)}"><title>${escapeHtml(extName)}</title></polygon>`);
-    });
-  }
+  // 1. Anillo central Keystones
+  const ringSvg = tree.keystoneRingDots
+    .map((pt) => `<circle class="st-ring-dot" cx="${pt.x}" cy="${pt.y}" r="3.5" />`)
+    .join('');
 
-  const nodesSvg = activeBranch.nodes
-    .map((n) => {
-      const isAct = activeSet.has(n.id);
-      const isInsp = inspected?.id === n.id;
-      const shortName = n.name.length > 22 ? `${n.name.slice(0, 20)}…` : n.name;
+  // 2. Líneas principales (coordenadas exactas { x, y } de nodeMap)
+  const edgesSvg = tree.edges
+    .map((e) => {
+      const a = tree.nodeMap.get(e.from);
+      const b = tree.nodeMap.get(e.to);
+      if (!a || !b) return '';
+      const isActive = activeNodeSet.has(e.from) && activeNodeSet.has(e.to);
+      return `<line class="st-edge ${isActive ? 'active' : ''}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" />`;
+    })
+    .join('');
+
+  // 3. Sub-nodos romboidales (◇) y sus líneas rectas exactas desde { x, y } del padre
+  const diamondsSvg = tree.diamonds
+    .map((d) => {
+      const p = tree.nodeMap.get(d.parentId);
+      if (!p) return '';
+      const isAct = activeDiamondSet.has(d.id) && activeNodeSet.has(d.parentId);
+      const lineAct = isAct ? 'active' : '';
       return `
-        <g class="st-node ${isAct ? 'active' : ''} ${isInsp ? 'inspected' : ''}" data-skill-node="${n.id}">
-          <title>${escapeHtml(n.name)} (${n.cpCost} CP · Lv ${n.reqLevel})</title>
-          ${isInsp ? `<polygon class="node-oct-ring" points="${octagonPoints(n.x, n.y, 33)}" />` : ''}
-          <polygon class="node-oct" points="${octagonPoints(n.x, n.y, 26)}" />
-          <text class="node-cp" x="${n.x}" y="${n.y + 4}">${isAct ? 'LEARNED' : `${n.cpCost} CP`}</text>
-          <text class="node-label" x="${n.x}" y="${n.y + 44}">${escapeHtml(shortName)}</text>
+        <line class="st-d-edge ${lineAct}" x1="${p.x}" y1="${p.y}" x2="${d.x}" y2="${d.y}" />
+        <g class="st-diamond ${isAct ? 'active' : ''}" data-skill-diamond="${d.id}" transform="translate(${d.x}, ${d.y})">
+          <title>${escapeHtml(d.name)} (${d.cpCost} CP) — ${escapeHtml(d.desc)}</title>
+          <polygon points="0,-8 8,0 0,8 -8,0" />
         </g>
       `;
     })
     .join('');
 
-  const { tx, ty, scale } = state.skillTree;
+  // 4. Nodos principales (punto en Constelación + CUADRADO 36×36 con icono en Detalle)
+  const nodesSvg = tree.nodes
+    .map((n) => {
+      const isAct = activeNodeSet.has(n.id);
+      const isInsp = inspected?.id === n.id;
+      const safeIcon = `./${(n.icon || 'assets/icons/skill-tree.svg').replace(/^\.\//, '')}`;
+      const shortName = n.name.length > 22 ? `${n.name.slice(0, 20)}…` : n.name;
+      return `
+        <g class="st-node ${isAct ? 'active' : ''} ${isInsp ? 'inspected' : ''}" data-skill-node="${n.id}" transform="translate(${n.x}, ${n.y})">
+          <title>${escapeHtml(n.name)} (${n.cpCost} CP · Lv ${n.reqLevel})</title>
+          <g class="st-node-dot">
+            <circle cx="0" cy="0" r="${n.isAnchor ? 6 : 4.2}" />
+          </g>
+          <g class="st-node-detail">
+            ${isInsp ? `<rect class="node-sq-ring" x="-23" y="-23" width="46" height="46" />` : ''}
+            <rect class="node-sq" x="-18" y="-18" width="36" height="36" />
+            <image href="${escapeHtml(safeIcon)}" x="-12" y="-12" width="24" height="24" />
+            <text class="node-label" y="32">${escapeHtml(shortName)}</text>
+            <text class="node-cp" y="44">${n.isAnchor ? 'ANCHOR' : (isAct ? 'LEARNED' : `${n.cpCost} CP`)}</text>
+          </g>
+        </g>
+      `;
+    })
+    .join('');
+
+  // 5. Etiquetas grandes de constelación
+  const labelsSvg = tree.labels
+    .map(
+      (l) =>
+        `<text class="st-label" x="${l.x}" y="${l.y}" fill="${l.color}" font-size="${l.size}">${escapeHtml(l.text)}</text>`
+    )
+    .join('');
+
+  const inspectedDiamonds = tree.diamonds.filter((d) => d.parentId === inspected?.id);
+  const isInspLearned = inspected && activeNodeSet.has(inspected.id);
+  const statOk = !inspected?.reqStat || calc.stats[inspected.reqStat.stat].total >= inspected.reqStat.min;
 
   els.viewRoot.innerHTML = `
     <div class="skilltree-grid">
       <section class="panel-std">
         <div class="st-branch-bar">
           <div class="st-branch-tabs">
-            <button type="button" class="${state.skillTree.branch === 'main' ? 'btn-gold' : 'btn-ghost'}" data-st-branch="main">${escapeHtml(tree.main.title)}</button>
-            <button type="button" class="${state.skillTree.branch === 'strength' ? 'btn-gold' : 'btn-ghost'}" data-st-branch="strength">Strength / Martial Arts</button>
-            <button type="button" class="${state.skillTree.branch === 'defense' ? 'btn-gold' : 'btn-ghost'}" data-st-branch="defense">Defense / Guard Styles</button>
+            <label style="font-size:11.5px;color:var(--soft)">Técnica:</label>
+            <select id="stTechniqueSelect" class="field-input" ${tree.isHR ? 'disabled' : ''}>
+              <option value="" ${!state.build.techniqueId ? 'selected' : ''}>Ninguna</option>
+              ${GAME_DATA.techniques.map((t) => `<option value="${t.id}" ${state.build.techniqueId === t.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
+            </select>
+            <label class="toggle-chip" title="Al activar Restricción Celestial se bloquean Curse/Technique/Flow/Black Flash y se reembolsan sus CP">
+              <input type="checkbox" id="stHrToggle" ${tree.isHR ? 'checked' : ''}>
+              <span>Restricción Celestial</span>
+            </label>
           </div>
-          <div style="display:flex;gap:4px;align-items:center">
-            <span class="tag tag-gold">${calc.skillTreeSummary.nodeCount} nodes · ${calc.skillTreeSummary.cursePointsSpent} CP</span>
+          <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+            <span class="tag tag-gold">${calc.skillTreeSummary.nodeCount} nodos · ${calc.skillTreeSummary.diamondCount} ◇ · ${calc.skillTreeSummary.cursePointsSpent} CP</span>
+            <button type="button" class="btn-ghost" id="btnStConstellation">Constelación</button>
+            <button type="button" class="btn-ghost" id="btnStDetail">Detalle</button>
             <button type="button" class="btn-ghost" id="btnStZoomOut">−</button>
-            <button type="button" class="btn-ghost" id="btnStZoomReset">100%</button>
             <button type="button" class="btn-ghost" id="btnStZoomIn">+</button>
           </div>
         </div>
 
-        <div class="st-viewport" id="skillTreeViewport">
-          ${activeBranch.nodes.length
-            ? `<svg class="st-svg" viewBox="0 0 ${tree.width} ${tree.height}" preserveAspectRatio="xMidYMid meet">
-                 <g id="skillTreeGroup" transform="translate(${tx}, ${ty}) scale(${scale})">
-                   ${edgesSvg.join('')}
-                   ${extSvg.join('')}
-                   ${nodesSvg}
-                 </g>
-               </svg>`
-            : `<div class="st-empty-msg">
-                 <strong>${escapeHtml(activeBranch.emptyReason || 'Sin nodos')}</strong>
-                 <button type="button" class="btn-gold" data-view-jump="creator">Elegir Technique o Heavenly Restriction</button>
-               </div>`}
+        <div class="st-viewport ${modeClass}" id="skillTreeViewport">
+          <svg class="st-svg" id="skillTreeSvg">
+            <g id="skillTreeGroup" transform="translate(${tx}, ${ty}) scale(${scale})">
+              ${ringSvg}
+              ${edgesSvg}
+              <g class="st-diamonds-layer">${diamondsSvg}</g>
+              ${nodesSvg}
+              <g class="st-labels-layer">${labelsSvg}</g>
+            </g>
+          </svg>
         </div>
 
         <div class="st-bottom-bar">
-          <button type="button" class="btn-danger" id="btnRespecAll">Respec all</button>
-          <span class="panel-sub">Arrastra para mover · Rueda/botones para zoom · Clic en nodo para aprender</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button type="button" class="btn-danger" id="btnRespecAll">Respec all</button>
+            <span class="st-mode-pill" id="stModeLabel">${scale < 0.72 ? 'ZOOM: CONSTELACIÓN' : 'ZOOM: DETALLE'} (${Math.round(scale * 100)}%)</span>
+          </div>
+          <span class="panel-sub">Arrastra para mover · Rueda para zoom · Cuadrados = nodos · Rombos ◇ = mejoras</span>
         </div>
       </section>
 
       <aside class="panel-std">
-        ${inspected ? (() => {
-          const isLearned = activeSet.has(inspected.id);
-          const statOk = !inspected.reqStat || calc.stats[inspected.reqStat.stat].total >= inspected.reqStat.min;
-          return `
-            <div class="panel-head"><h2>${escapeHtml(inspected.name)}</h2><span class="tag ${inspected.pendingConfirm ? 'tag-gold' : 'tag-good'}">${inspected.pendingConfirm ? 'PEND' : 'OK'}</span></div>
-            <div class="inspector-sec"><h4>What it does</h4><p class="opt-desc">${escapeHtml(inspected.desc)}</p></div>
+        ${inspected ? `
+          <div class="panel-head">
+            <h2>${escapeHtml(inspected.name)}</h2>
+            <span class="tag ${inspected.pendingConfirm ? 'tag-gold' : 'tag-good'}">${inspected.pendingConfirm ? 'PEND' : 'OK'}</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">
+            ${(inspected.tags || []).map((tg) => `<span class="tag">${escapeHtml(tg)}</span>`).join('')}
+          </div>
+          <div class="inspector-sec"><h4>What it does</h4><p class="opt-desc">${escapeHtml(inspected.desc)}</p></div>
+          <div class="inspector-sec">
+            <h4>What it needs</h4>
+            <ul class="req-checklist">
+              <li class="ok"><span>☑ Curse level ${inspected.reqLevel}</span><span>Plan</span></li>
+              ${inspected.reqStat ? `<li class="${statOk ? 'ok' : 'missing'}"><span>${statOk ? '☑' : '☐'} ${inspected.reqStat.stat.toUpperCase()} ${inspected.reqStat.min}</span><span>tienes ${calc.stats[inspected.reqStat.stat].total}</span></li>` : ''}
+              ${inspected.requiresNodes.map((pid) => {
+                const pn = tree.nodeMap.get(pid);
+                const ok = activeNodeSet.has(pid);
+                return `<li class="${ok ? 'ok' : 'missing'}"><span>${ok ? '☑' : '☐'} ${escapeHtml(pn ? pn.name : pid)}</span><span>${ok ? 'learned' : 'locked'}</span></li>`;
+              }).join('')}
+              <li class="ok"><span>☑ ${inspected.cpCost} Curse Points</span><span>${isInspLearned ? 'spent' : 'cost'}</span></li>
+            </ul>
+          </div>
+          ${inspectedDiamonds.length ? `
             <div class="inspector-sec">
-              <h4>What it needs</h4>
-              <ul class="req-checklist">
-                <li class="ok"><span>☑ Curse level ${inspected.reqLevel}</span><span>Plan</span></li>
-                ${inspected.reqStat ? `<li class="${statOk ? 'ok' : 'missing'}"><span>${statOk ? '☑' : '☐'} ${inspected.reqStat.stat.toUpperCase()} ${inspected.reqStat.min}</span><span>tienes ${calc.stats[inspected.reqStat.stat].total}</span></li>` : ''}
-                ${inspected.requiresNodes.map((pid) => {
-                  const pn = byNode.get(pid);
-                  const ok = activeSet.has(pid);
-                  return `<li class="${ok ? 'ok' : 'missing'}"><span>${ok ? '☑' : '☐'} ${escapeHtml(pn ? pn.name : pid)}</span><span>${ok ? 'learned' : 'locked'}</span></li>`;
-                }).join('')}
-                <li class="ok"><span>☑ ${inspected.cpCost} Curse Points</span><span>${isLearned ? 'spent' : 'cost'}</span></li>
-              </ul>
+              <h4>Sub-nodos Rombo (◇)</h4>
+              ${inspectedDiamonds.map((d) => {
+                const act = activeDiamondSet.has(d.id);
+                return `<button type="button" class="ext-diamond-btn ${act ? 'active' : ''}" data-toggle-diamond="${d.id}"><span>◇ ${escapeHtml(d.name)}</span><span>${act ? 'ON' : `${d.cpCost} CP`}</span></button>`;
+              }).join('')}
             </div>
-            ${inspected.extensions?.length ? `<div class="inspector-sec"><h4>Extensions</h4><ul class="ext-list">${inspected.extensions.map((ex) => `<li>${escapeHtml(ex)}</li>`).join('')}</ul></div>` : ''}
-            <button type="button" class="${isLearned ? 'btn-danger' : 'btn-go'} btn-lg" data-toggle-node="${inspected.id}">${isLearned ? `Unlearn (${inspected.cpCost} CP)` : `Learn ${inspected.cpCost} CP`}</button>
-          `;
-        })() : `<div class="panel-head"><h2>Inspector</h2></div><p class="opt-desc">Selecciona una Technique o Heavenly Restriction en <strong>Build</strong> para ver su árbol.</p>`}
+          ` : ''}
+          <button type="button" class="${isInspLearned ? 'btn-danger' : 'btn-go'} btn-lg" data-toggle-node="${inspected.id}">${isInspLearned ? `Unlearn (${inspected.cpCost} CP)` : `Learn ${inspected.cpCost} CP`}</button>
+        ` : '<p class="opt-desc">Selecciona un nodo.</p>'}
       </aside>
     </div>
   `;
@@ -726,10 +830,18 @@ function renderSkillTreeView(calc) {
 function attachSkillTreePanZoom() {
   const viewport = document.getElementById('skillTreeViewport');
   const group = document.getElementById('skillTreeGroup');
+  const modeLabel = document.getElementById('stModeLabel');
   if (!viewport || !group) return;
 
-  const applyTransform = () => {
-    group.setAttribute('transform', `translate(${state.skillTree.tx}, ${state.skillTree.ty}) scale(${state.skillTree.scale})`);
+  const updateView = () => {
+    const { tx, ty, scale } = state.skillTree;
+    group.setAttribute('transform', `translate(${tx}, ${ty}) scale(${scale})`);
+    const isConstellation = scale < 0.72;
+    viewport.classList.toggle('mode-constellation', isConstellation);
+    viewport.classList.toggle('mode-detail', !isConstellation);
+    if (modeLabel) {
+      modeLabel.textContent = `${isConstellation ? 'ZOOM: CONSTELACIÓN' : 'ZOOM: DETALLE'} (${Math.round(scale * 100)}%)`;
+    }
   };
 
   let dragging = false;
@@ -737,7 +849,7 @@ function attachSkillTreePanZoom() {
   let sx = 0, sy = 0, ox = 0, oy = 0;
 
   viewport.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.st-node')) return;
+    if (e.target.closest('.st-node') || e.target.closest('.st-diamond')) return;
     dragging = true;
     moved = false;
     sx = e.clientX; sy = e.clientY;
@@ -751,15 +863,23 @@ function attachSkillTreePanZoom() {
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
     state.skillTree.tx = ox + dx;
     state.skillTree.ty = oy + dy;
-    applyTransform();
+    updateView();
   });
 
   viewport.addEventListener('pointerup', () => { dragging = false; });
 
   viewport.addEventListener('wheel', (e) => {
     e.preventDefault();
-    state.skillTree.scale = Math.max(0.55, Math.min(2.2, Number((state.skillTree.scale + (e.deltaY < 0 ? 0.12 : -0.12)).toFixed(2))));
-    applyTransform();
+    const rect = viewport.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const prev = state.skillTree.scale;
+    const next = Math.max(0.28, Math.min(1.9, Number((prev * (e.deltaY < 0 ? 1.12 : 0.89)).toFixed(3))));
+    const ratio = next / prev;
+    state.skillTree.tx = mx - (mx - state.skillTree.tx) * ratio;
+    state.skillTree.ty = my - (my - state.skillTree.ty) * ratio;
+    state.skillTree.scale = next;
+    updateView();
   }, { passive: false });
 
   viewport.querySelectorAll('.st-node').forEach((el) => {
@@ -768,22 +888,90 @@ function attachSkillTreePanZoom() {
       e.stopPropagation();
       toggleSkillNode(el.dataset.skillNode);
     });
-    el.addEventListener('mouseenter', () => {
-      if (state.skillTree.inspectedNodeId !== el.dataset.skillNode) {
-        state.skillTree.inspectedNodeId = el.dataset.skillNode;
-        renderSkillTreeView(calculateBuild(state.build));
-      }
+  });
+
+  viewport.querySelectorAll('.st-diamond').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      if (moved) return;
+      e.stopPropagation();
+      toggleSkillDiamond(el.dataset.skillDiamond);
     });
   });
 
-  document.getElementById('btnStZoomIn')?.addEventListener('click', () => { state.skillTree.scale = Math.min(2.2, Number((state.skillTree.scale + 0.18).toFixed(2))); applyTransform(); });
-  document.getElementById('btnStZoomOut')?.addEventListener('click', () => { state.skillTree.scale = Math.max(0.55, Number((state.skillTree.scale - 0.18).toFixed(2))); applyTransform(); });
-  document.getElementById('btnStZoomReset')?.addEventListener('click', () => { state.skillTree.scale = 1; state.skillTree.tx = 0; state.skillTree.ty = 0; applyTransform(); });
+  document.getElementById('btnStConstellation')?.addEventListener('click', () => {
+    state.skillTree.scale = 0.42;
+    state.skillTree.tx = Math.round(viewport.clientWidth / 2 - 1200 * 0.42);
+    state.skillTree.ty = Math.round(viewport.clientHeight / 2 - 900 * 0.42);
+    updateView();
+  });
+  document.getElementById('btnStDetail')?.addEventListener('click', () => {
+    state.skillTree.scale = 1.05;
+    state.skillTree.tx = Math.round(viewport.clientWidth / 2 - 1200 * 1.05);
+    state.skillTree.ty = Math.round(viewport.clientHeight / 2 - 580 * 1.05);
+    updateView();
+  });
+  document.getElementById('btnStZoomIn')?.addEventListener('click', () => {
+    state.skillTree.scale = Math.min(1.9, Number((state.skillTree.scale * 1.18).toFixed(2)));
+    updateView();
+  });
+  document.getElementById('btnStZoomOut')?.addEventListener('click', () => {
+    state.skillTree.scale = Math.max(0.28, Number((state.skillTree.scale / 1.18).toFixed(2)));
+    updateView();
+  });
   document.getElementById('btnRespecAll')?.addEventListener('click', () => {
     state.build.skillNodes = [];
+    state.build.skillDiamonds = [];
     renderAll();
-    showToast('Respec all completado: 0 nodos activos');
+    showToast('Respec all completado: 0 nodos y 0 rombos activos');
   });
+
+  document.getElementById('stTechniqueSelect')?.addEventListener('change', (e) => {
+    state.build.techniqueId = e.target.value || null;
+    const pruned = pruneInvalidSkillNodes();
+    renderAll();
+    if (pruned.prunedNodes || pruned.prunedDiamonds) {
+      showToast(`Técnica cambiada: reembolsados ${pruned.prunedNodes} nodo(s) y ${pruned.prunedDiamonds} ◇`);
+    }
+  });
+
+  document.getElementById('stHrToggle')?.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      state.build.pathId = 'no_cursed_energy';
+      state.build.techniqueId = null;
+      state.skillTree.inspectedNodeId = 'hr_predators_stride';
+    } else {
+      state.build.pathId = 'sorcerer';
+      state.skillTree.inspectedNodeId = 'technique_anchor';
+    }
+    const pruned = pruneInvalidSkillNodes();
+    renderAll();
+    showToast(
+      e.target.checked
+        ? `Restricción Celestial activada (reembolsados ${pruned.prunedNodes} nodos / ${pruned.prunedDiamonds} ◇)`
+        : 'Restricción Celestial desactivada (rama Curse/Technique restaurada)'
+    );
+  });
+}
+
+function renderTravelView() {
+  els.viewRoot.innerHTML = `
+    <section class="panel-std">
+      <div class="panel-head"><h2>Travel</h2><span class="panel-sub">SHRINES, RAIDS &amp; VEIL BOSSES</span></div>
+      <div class="travel-grid">
+        ${travelLocations.map((loc) => `
+          <div class="opt" style="cursor:default;grid-template-columns:1fr">
+            <div>
+              <div class="opt-top">
+                <h3 class="opt-title">${escapeHtml(loc.name)}</h3>
+                <span class="tag tag-gold">${escapeHtml(loc.type)}</span>
+              </div>
+              <p class="opt-desc">${escapeHtml(loc.desc)}</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+  `;
 }
 
 /* =========================================================
@@ -994,7 +1182,6 @@ function applyPreset(presetId) {
     allocatedStats: { ...empty.allocatedStats, ...(preset.build.allocatedStats || {}) }
   };
   state.activePresetId = presetId;
-  state.skillTree.branch = 'main';
   state.skillTree.inspectedNodeId = null;
   pruneInvalidSkillNodes();
   renderAll();
@@ -1051,7 +1238,6 @@ function performFullBuildReset() {
   state.activePresetId = null;
   state.activeSlotTarget = null;
   state.skillTree.inspectedNodeId = null;
-  state.skillTree.branch = 'main';
   saveCurrentBuild(state.build);
   if (window.location.hash) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -1210,6 +1396,8 @@ function bindEvents() {
     }
     const tNode = e.target.closest('[data-toggle-node]');
     if (tNode) { toggleSkillNode(tNode.dataset.toggleNode); return; }
+    const tDiam = e.target.closest('[data-toggle-diamond]');
+    if (tDiam) { toggleSkillDiamond(tDiam.dataset.toggleDiamond); return; }
 
     const vow = e.target.closest('[data-toggle-vow]');
     if (vow) { toggleArray(state.build.equippedVows, vow.dataset.toggleVow); renderAll(); return; }
@@ -1271,7 +1459,7 @@ async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) { els.swStatus.textContent = 'Sin soporte SW'; return; }
   try {
     await navigator.serviceWorker.register('./sw.js');
-    els.swStatus.textContent = 'PWA Offline lista (v4)';
+    els.swStatus.textContent = 'PWA Offline lista (v5)';
   } catch {
     els.swStatus.textContent = 'Modo local';
   }

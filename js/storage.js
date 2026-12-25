@@ -40,7 +40,8 @@ export function sanitizeBuild(input) {
     accessories: Array.isArray(input.accessories)
       ? [input.accessories[0] || null, input.accessories[1] || null, input.accessories[2] || null]
       : [null, null, null],
-    skillNodes: Array.isArray(input.skillNodes) ? [...new Set(input.skillNodes.filter((id) => id !== 'start'))] : [],
+    skillNodes: Array.isArray(input.skillNodes) ? [...new Set(input.skillNodes)] : [],
+    skillDiamonds: Array.isArray(input.skillDiamonds) ? [...new Set(input.skillDiamonds)] : [],
     equippedVows: Array.isArray(input.equippedVows) ? [...new Set(input.equippedVows)] : [],
     activeStatuses: Array.isArray(input.activeStatuses) ? [...new Set(input.activeStatuses)] : [],
     allocatedStats: { ...base.allocatedStats, ...(input.allocatedStats || {}) },

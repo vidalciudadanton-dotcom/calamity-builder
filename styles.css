@@ -1031,7 +1031,7 @@ button, .btn-ghost, .btn-gold, .btn-go, .btn-danger {
 }
 
 /* ===========================
-   SKILL TREE (OCTOGONAL DINÁMICO)
+   SKILL TREE (CONSTELACIÓN FIEL A CAPTURAS)
    =========================== */
 .skilltree-grid {
   display: grid;
@@ -1052,18 +1052,15 @@ button, .btn-ghost, .btn-gold, .btn-go, .btn-danger {
 .st-branch-tabs {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
 .st-viewport {
   position: relative;
-  height: 520px;
-  background:
-    linear-gradient(rgba(236, 194, 120, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(236, 194, 120, 0.03) 1px, transparent 1px),
-    #0a090a;
-  background-size: 40px 40px;
-  border: 1px solid var(--edge);
+  height: 600px;
+  background: #08080a;
+  border: 1px solid var(--line);
   overflow: hidden;
   touch-action: none;
   cursor: grab;
@@ -1080,71 +1077,142 @@ button, .btn-ghost, .btn-gold, .btn-go, .btn-danger {
   display: block;
 }
 
+/* Líneas rectas finas blancas/grises */
 .st-edge {
-  stroke: #5b544d;
-  stroke-width: 1.8;
-  stroke-dasharray: 6 4;
+  stroke: rgba(246, 241, 233, 0.34);
+  stroke-width: 1.5;
 }
 
 .st-edge.active {
-  stroke: var(--gold);
-  stroke-width: 2.5;
-  stroke-dasharray: none;
+  stroke: #ffffff;
+  stroke-width: 2.6;
 }
 
-.st-ext-edge {
-  stroke: #4d4742;
-  stroke-width: 1.1;
-}
-
-.st-ext-diamond {
-  fill: var(--solid);
-  stroke: var(--edge);
+.st-d-edge {
+  stroke: rgba(246, 241, 233, 0.36);
   stroke-width: 1.2;
+}
+
+.st-d-edge.active {
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+
+.st-ring-dot {
+  fill: none;
+  stroke: rgba(246, 241, 233, 0.35);
+  stroke-width: 1.2;
+}
+
+/* Etiquetas grandes en modo constelación */
+.st-label {
+  font-family: var(--body-font);
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 6px #08080a, 0 0 12px #08080a;
+}
+
+/* Modo Constelación (scale < 0.72): oculta rombos, iconos y textos pequeños */
+.st-viewport.mode-constellation .st-diamonds-layer,
+.st-viewport.mode-constellation .st-node-detail {
+  opacity: 0;
+  pointer-events: none;
+}
+.st-viewport.mode-constellation .st-node-dot {
+  opacity: 1;
+}
+.st-viewport.mode-constellation .st-labels-layer {
+  opacity: 1;
+}
+
+/* Modo Detalle (scale >= 0.72): muestra nodos cuadrados con icono + sub-nodos romboidales */
+.st-viewport.mode-detail .st-diamonds-layer,
+.st-viewport.mode-detail .st-node-detail {
+  opacity: 1;
+}
+.st-viewport.mode-detail .st-node-dot {
+  opacity: 0;
+  pointer-events: none;
+}
+.st-viewport.mode-detail .st-labels-layer {
+  opacity: 0.55;
 }
 
 .st-node {
   cursor: pointer;
 }
 
-.st-node polygon.node-oct {
-  fill: var(--row);
-  stroke: var(--edge);
+.st-node-dot circle {
+  fill: #f6f1e9;
+}
+
+.st-node.active .st-node-dot circle {
+  fill: var(--gold);
+}
+
+/* Nodo principal CUADRADO con icono */
+.st-node-detail rect.node-sq {
+  fill: #0e0d0f;
+  stroke: rgba(246, 241, 233, 0.78);
   stroke-width: 1.8;
 }
 
-.st-node.active polygon.node-oct {
-  fill: var(--row-on);
-  stroke: var(--gold);
+.st-node.active .st-node-detail rect.node-sq {
+  fill: #241e16;
+  stroke: #ffffff;
   stroke-width: 2.6;
 }
 
-.st-node.inspected polygon.node-oct-ring {
+.st-node.inspected .st-node-detail rect.node-sq-ring {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.4;
+  stroke: var(--gold);
+  stroke-width: 1.5;
   stroke-dasharray: 4 3;
+}
+
+.st-node text.node-label {
+  font-family: var(--body-font);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--ink);
+  text-anchor: middle;
+  pointer-events: none;
 }
 
 .st-node text.node-cp {
   font-family: var(--game-font);
   font-size: 9.5px;
   font-weight: 700;
-  fill: var(--gold);
+  fill: var(--soft);
   text-anchor: middle;
   pointer-events: none;
 }
 
 .st-node.active text.node-cp {
-  fill: var(--good);
+  fill: var(--gold);
 }
 
-.st-node text.node-label {
-  font-size: 11px;
-  font-weight: 700;
-  fill: var(--ink);
-  text-anchor: middle;
-  pointer-events: none;
+/* Sub-nodos pequeños en forma de ROMBO (◇) */
+.st-diamond {
+  cursor: pointer;
+}
+
+.st-diamond polygon {
+  fill: #0d0d10;
+  stroke: rgba(246, 241, 233, 0.65);
+  stroke-width: 1.4;
+}
+
+.st-diamond.active polygon {
+  fill: var(--gold);
+  stroke: #ffffff;
+  stroke-width: 1.6;
+}
+
+.st-diamond:hover polygon {
+  stroke: var(--gold);
 }
 
 .st-bottom-bar {
@@ -1156,17 +1224,42 @@ button, .btn-ghost, .btn-gold, .btn-go, .btn-danger {
   margin-top: 10px;
 }
 
-.st-empty-msg {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 24px;
-  text-align: center;
+.st-mode-pill {
+  font-family: var(--game-font);
+  font-size: 11px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  background: var(--solid);
   color: var(--soft);
+}
+
+.ext-diamond-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 6px 9px;
+  background: var(--solid);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12.5px;
+  cursor: pointer;
+  margin-bottom: 5px;
+  text-align: left;
+}
+.ext-diamond-btn:hover {
+  border-color: var(--edge);
+}
+.ext-diamond-btn.active {
+  border-color: var(--gold);
+  background: var(--row-on);
+  color: var(--gold);
+}
+
+.travel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
 }
 
 .req-checklist {
@@ -1599,7 +1692,7 @@ button, .btn-ghost, .btn-gold, .btn-go, .btn-danger {
     z-index: 50;
     height: 62px;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     background: var(--bg);
     border-top: 1px solid var(--edge);
   }

@@ -1,4 +1,5 @@
-import { GAME_DATA, getSkillTreeForBuild } from '../data/gameData.js';
+import { GAME_DATA } from '../data/gameData.js';
+import { composeSkillTree } from '../data/skillTree.js';
 
 const byId = (list, id) => (id ? list.find((item) => item.id === id) || null : null);
 
@@ -19,6 +20,7 @@ export function createEmptyBuild() {
     clothingId: null,
     vanityMode: false,
     skillNodes: [],
+    skillDiamonds: [],
     equippedVows: [],
     allocatedStats: {
       output: 0,
@@ -64,7 +66,8 @@ export function createDefaultBuild() {
     accessories: ['jogos_fur_collar', 'hanamis_bud', null],
     clothingId: 'jogos_set',
     vanityMode: false,
-    skillNodes: ['lim_red', 'lim_blue', 'lim_infinity', 'lim_rct', 'def_clean_read', 'def_perfect_read'],
+    skillNodes: ['curse_root', 'technique_anchor', 'lim_red', 'lim_blue', 'lim_infinity', 'art_rct', 'def_root', 'def_clean_read', 'def_perfect_read'],
+    skillDiamonds: ['lim_red_d1', 'art_rct_d1'],
     equippedVows: ['vow_unused_weapons_ct60', 'vow_three_word_chant_ce45'],
     allocatedStats: {
       output: 300,
@@ -121,6 +124,7 @@ export function calculateBuild(rawBuild) {
     perks: Array.isArray(rawBuild?.perks) ? [...new Set(rawBuild.perks)] : [],
     flaws: Array.isArray(rawBuild?.flaws) ? [...new Set(rawBuild.flaws)] : [],
     skillNodes: Array.isArray(rawBuild?.skillNodes) ? [...new Set(rawBuild.skillNodes)] : [],
+    skillDiamonds: Array.isArray(rawBuild?.skillDiamonds) ? [...new Set(rawBuild.skillDiamonds)] : [],
     equippedVows: Array.isArray(rawBuild?.equippedVows) ? [...new Set(rawBuild.equippedVows)] : [],
     activeStatuses: Array.isArray(rawBuild?.activeStatuses) ? [...new Set(rawBuild.activeStatuses)] : [],
     allocatedStats: { ...defaults.allocatedStats, ...(rawBuild?.allocatedStats || {}) },
@@ -151,10 +155,14 @@ export function calculateBuild(rawBuild) {
   const clothing = byId(GAME_DATA.clothingSets, build.clothingId);
   const activeStatuses = build.activeStatuses.map((id) => byId(GAME_DATA.statusEffects, id)).filter(Boolean);
 
-  // Árbol dinámico según Técnica o Path Heavenly Restriction
-  const skillTree = getSkillTreeForBuild(build);
+  // Árbol modular por capas (baseTree + techniqueTrees[techId] o heavenlyRestrictionTree)
+  const skillTree = composeSkillTree(build);
+  const activeNodeSet = new Set(build.skillNodes);
   const activeSkillNodes = build.skillNodes
-    .map((id) => skillTree.allNodes.find((n) => n.id === id) || null)
+    .map((id) => skillTree.nodeMap.get(id) || null)
+    .filter(Boolean);
+  const activeSkillDiamonds = build.skillDiamonds
+    .map((id) => skillTree.diamonds.find((d) => d.id === id && activeNodeSet.has(d.parentId)) || null)
     .filter(Boolean);
 
   const activeVows = build.equippedVows
@@ -319,6 +327,9 @@ export function calculateBuild(rawBuild) {
     if (eff.parryWindowBonus) parryWindowBonus += eff.parryWindowBonus;
     if (eff.hasRct) hasRct = true;
     if (eff.barrierShred2x) barrierShred2x = true;
+  }
+  for (const d of activeSkillDiamonds) {
+    cursePointsSpent += d.cpCost || 0;
   }
 
   // 5. Binding Vows (Catálogo equipado + ajuste manual opcional, respetando topes reales)
@@ -685,10 +696,12 @@ export function calculateBuild(rawBuild) {
       selectedPerks,
       selectedFlaws,
       activeSkillNodes,
+      activeSkillDiamonds,
       activeVows
     },
     skillTreeSummary: {
-      nodeCount: activeSkillNodes.length,
+      nodeCount: activeSkillNodes.filter((n) => !n.isAnchor).length,
+      diamondCount: activeSkillDiamonds.length,
       cursePointsSpent,
       hasRct,
       parryWindowBonus,

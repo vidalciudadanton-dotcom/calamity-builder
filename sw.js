@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calamity-builder-v4';
+const CACHE_NAME = 'calamity-builder-v5';
 
 const APP_SHELL = [
   './',
@@ -6,6 +6,7 @@ const APP_SHELL = [
   './styles.css',
   './manifest.json',
   './data/gameData.js',
+  './data/skillTree.js',
   './js/calculator.js',
   './js/storage.js',
   './js/app.js',

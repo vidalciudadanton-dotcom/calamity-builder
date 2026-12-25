@@ -208,4 +208,16 @@ Capturas revisadas de BloxWaypoint y Calamities.wiki (`gameplay-skill-tree.webp`
 - **Character Creator real (`calamity-roblox-character-creation.webp`):** Rail horizontal de pasos (`1 LIFE ... 9 CONFIRM`), contador superior derecho `POINTS: X LEFT OF 20` con barra de 20 segmentos discretos, tarjetas con borde fino blanco y `✓`, y panel derecho `Your build`.
 - **Pendiente de confirmar (árboles por técnica):** Costes exactos en Curse Points y puertas exactas de nivel/Output para técnicas distintas de `Cleave` (Lv 12, 45 OUT), `Infinity`/`Teleport` (Lv 14, 50 OUT), `Barrier Breaker` (Lv 18, Flesh Mends, 5 CP) y `Sorcerer Killer` (Lv 37). Las 9 técnicas sin árbol detallado individual en Trello se generan dinámicamente desde sus `moves` verificados marcándose explícitamente como `Pendiente de confirmar`.
 
+### 5.4 Verificación de las 2 capturas de constelación del Skill Tree (`data/skillTree.js`)
+- **Visible y replicado directamente desde las capturas:**
+  - Barra superior con `Skill Tree`, `Statistics`, `Vows`, `Travel`.
+  - Silueta en modo constelación: anillo circular de **Keystones** alrededor de `START`, tronco `Strength` → `Martial Arts` (izquierda) y `Blade Arts` (abajo-izquierda), tronco `Defense` → `Guard Styles` (bucle inferior-derecho), tronco `Curse` → `Technique` (vertical norte).
+  - Desde `Technique`: izquierda **`Flow`** → bucle hexagonal → **`Black Flash`** / **`Black Sparks`**; derecha **`Arts`** (`Veil`, `Reverse Cursed Technique`, `Falling Blossom Emotion`, `Hollow Wicker Basket`, `Domain Amplification`) y diagonal noreste **`New Shadow Style`** (`Simple Domain`, `New Shadow Style`, `Hazy Moon`, `Evening Moon Sword Drawing`).
+  - Sub-árbol superior **`Ten Shadows`** acoplado a `Technique` con nodos cuadrados con icono y sub-nodos romboidales (`◇`) conectados con líneas rectas.
+- **Marcado como `pendiente de confirmar` en `data/skillTree.js`:**
+  - Nombres exactos de nodos individuales en **`Blade Arts`** (no legibles en la captura alejada).
+  - Costes exactos en Curse Points y requisitos de nivel de la mayoría de sub-nodos romboidales (`◇`) y nodos del bucle `Flow → Black Flash`.
+  - Posiciones exactas dentro del grafo de las 9 técnicas adicionales sin captura directa (`blood_manipulation`, `projection_sorcery`, `disaster_flames`, `boogie_woogie`, `cursed_energy_discharge`, `inverse`, `technique_extinguishment`, `curse_manipulation`, `copy_rika`).
+
+
 

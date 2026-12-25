@@ -449,7 +449,7 @@ export const GAME_DATA = {
         weapons: ['katana', null],
         accessories: ['hanamis_bud', null, null],
         clothingId: 'black_gi',
-        skillNodes: ['ts_dogs', 'ts_toad', 'ts_nue', 'ts_serpent'],
+        skillNodes: ['start', 'curse_root', 'technique_anchor', 'ts_dogs', 'ts_toad', 'ts_nue', 'ts_serpent'],
         equippedVows: [],
         allocatedStats: { output: 260, reserves: 260, strength: 120, defense: 180, agility: 200, barrier: 160, intelligence: 80 }
       }
@@ -471,7 +471,7 @@ export const GAME_DATA = {
         weapons: ['kamutoke', null],
         accessories: ['jogos_fur_collar', null, null],
         clothingId: 'jogos_set',
-        skillNodes: ['shr_dismantle', 'shr_cleave', 'shr_web', 'shr_rct', 'shr_fuga'],
+        skillNodes: ['start', 'curse_root', 'technique_anchor', 'shr_dismantle', 'shr_cleave', 'shr_web', 'art_rct', 'shr_fuga'],
         equippedVows: ['vow_unused_weapons_ct60'],
         allocatedStats: { output: 300, reserves: 260, strength: 220, defense: 200, agility: 180, barrier: 160, intelligence: 80 }
       }
@@ -492,7 +492,7 @@ export const GAME_DATA = {
         weapons: ['katana', null],
         accessories: ['yutas_ring', 'hanamis_bud', null],
         clothingId: 'yutas_set',
-        skillNodes: ['dyn_copy_rika_0', 'dyn_copy_rika_rct'],
+        skillNodes: ['start', 'curse_root', 'technique_anchor', 'dyn_copy_rika_0', 'art_rct'],
         equippedVows: ['vow_unused_weapons_ct60', 'vow_three_word_chant_ce45'],
         allocatedStats: { output: 280, reserves: 300, strength: 160, defense: 200, agility: 180, barrier: 180, intelligence: 80 }
       }
@@ -513,7 +513,7 @@ export const GAME_DATA = {
         weapons: [null, null],
         accessories: ['blindfold', 'jogos_fur_collar', 'hanamis_bud'],
         clothingId: 'black_gi',
-        skillNodes: ['lim_red', 'lim_blue', 'lim_infinity', 'lim_teleport', 'lim_rct', 'lim_purple'],
+        skillNodes: ['start', 'curse_root', 'technique_anchor', 'lim_red', 'lim_blue', 'lim_infinity', 'lim_teleport', 'art_rct', 'lim_purple'],
         equippedVows: ['vow_unused_weapons_ct60'],
         allocatedStats: { output: 300, reserves: 280, strength: 80, defense: 180, agility: 200, barrier: 200, intelligence: 80 }
       }
@@ -534,7 +534,7 @@ export const GAME_DATA = {
         weapons: ['inverted_spear_of_heaven', 'soul_split_katana'],
         accessories: ['inventory_curse', 'cursed_tool_belt', null],
         clothingId: 'tojis_set',
-        skillNodes: ['hr_predators_stride', 'hr_tool_master', 'hr_nothing_to_read', 'hr_thick_hide', 'hr_flesh_mends', 'hr_barrier_breaker', 'hr_sorcerer_killer'],
+        skillNodes: ['start', 'hr_predators_stride', 'hr_tool_master', 'hr_nothing_to_read', 'hr_thick_hide', 'hr_flesh_mends', 'hr_barrier_breaker', 'hr_sorcerer_killer'],
         equippedVows: [],
         allocatedStats: { output: 0, reserves: 0, strength: 300, defense: 260, agility: 300, barrier: 0, intelligence: 0 }
       }
@@ -555,7 +555,7 @@ export const GAME_DATA = {
         weapons: ['tanto', null],
         accessories: [null, null, null],
         clothingId: 'naoyas_set',
-        skillNodes: ['dyn_projection_sorcery_0', 'dyn_projection_sorcery_1', 'str_rush'],
+        skillNodes: ['start', 'curse_root', 'technique_anchor', 'dyn_projection_sorcery_0', 'dyn_projection_sorcery_1', 'str_root', 'ma_rush'],
         equippedVows: [],
         allocatedStats: { output: 200, reserves: 150, strength: 220, defense: 140, agility: 250, barrier: 100, intelligence: 60 }
       }
@@ -576,7 +576,7 @@ export const GAME_DATA = {
         weapons: ['soul_split_katana', 'playful_cloud'],
         accessories: ['rect_glasses', 'cursed_tool_belt', null],
         clothingId: 'makis_set',
-        skillNodes: ['hr_predators_stride', 'hr_tool_master', 'hr_thick_hide', 'hr_flesh_mends', 'hr_barrier_breaker'],
+        skillNodes: ['start', 'hr_predators_stride', 'hr_tool_master', 'hr_thick_hide', 'hr_flesh_mends', 'hr_barrier_breaker'],
         equippedVows: [],
         allocatedStats: { output: 0, reserves: 0, strength: 300, defense: 280, agility: 280, barrier: 0, intelligence: 0 }
       }
@@ -597,7 +597,7 @@ export const GAME_DATA = {
         weapons: [null, null],
         accessories: ['chosos_vest', null, null],
         clothingId: 'chosos_set',
-        skillNodes: ['dyn_blood_manipulation_0', 'dyn_blood_manipulation_1', 'def_clean_read'],
+        skillNodes: ['start', 'curse_root', 'technique_anchor', 'dyn_blood_manipulation_0', 'dyn_blood_manipulation_1', 'def_root', 'def_clean_read'],
         equippedVows: [],
         allocatedStats: { output: 240, reserves: 200, strength: 180, defense: 220, agility: 160, barrier: 140, intelligence: 80 }
       }
