@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090d">
+  <meta name="description" content="Build Maker interactivo y calculadora de daño verificada para CALAMITY (Roblox — Sushi Deluxe Studios).">
+  <title>CALAMITY Build Maker — Roblox RPG</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/app-icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-brand">
+      <img src="./assets/icons/app-icon.svg" alt="CALAMITY" class="brand-icon" width="38" height="38">
+      <div>
+        <div class="brand-title-row">
+          <h1>CALAMITY <span class="brand-accent">BUILD MAKER</span></h1>
+          <span class="badge-ea">Roblox · EA Dic 2026</span>
+        </div>
+        <p class="brand-sub">Sushi Deluxe Studios · Datos verificados del Trello oficial y guías</p>
+      </div>
+    </div>
+
+    <div class="topbar-budget" id="budgetHeader" aria-live="polite">
+      <div class="budget-main">
+        <span class="budget-label">BUILD POINTS</span>
+        <span class="budget-value" id="budgetCounter">20 / 20</span>
+      </div>
+      <div class="budget-sub" id="budgetSub">0 gastados · +0 Flaws</div>
+    </div>
+
+    <div class="topbar-actions">
+      <input type="text" id="buildNameInput" class="input-name" placeholder="Nombre de tu build..." aria-label="Nombre de la build" maxlength="60">
+      <button type="button" class="btn btn-primary" id="btnSaveBuild" title="Guardar en este navegador">Guardar</button>
+      <button type="button" class="btn btn-secondary" id="btnShareUrl" title="Copiar enlace compartible (#build=...)">Compartir</button>
+      <button type="button" class="btn btn-ghost" id="btnExportJson" title="Exportar build como JSON">Exportar</button>
+      <label class="btn btn-ghost file-btn" title="Importar archivo JSON">
+        Importar
+        <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
+      </label>
+      <button type="button" class="btn btn-danger-ghost" id="btnResetBuild" title="Restablecer build por defecto">Reset</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <main class="workspace">
+    <!-- COLUMNA IZQUIERDA: EQUIPO Y SLOTS INTERACTIVOS -->
+    <section class="panel panel-loadout" aria-label="Equipo y Slots del Personaje">
+      <div class="panel-header">
+        <h2>Personaje y Slots</h2>
+        <span class="panel-tag">CREATOR + INVENTARIO</span>
+      </div>
+
+      <div class="quick-selectors">
+        <label class="field">
+          <span>Life Mode</span>
+          <select id="selectLifeMode"></select>
+        </label>
+        <label class="field">
+          <span>Grado (Stat Cap & HP)</span>
+          <select id="selectGrade"></select>
+        </label>
+      </div>
+
+      <div id="validationsBox" class="validations-box" aria-live="polite"></div>
+
+      <div class="slot-group">
+        <div class="slot-group-title">Núcleo del Personaje (Haz clic para elegir)</div>
+        <div class="slots-grid-2" id="coreSlots"></div>
+      </div>
+
+      <div id="sukunaFingersBox" class="inline-slider-box" hidden>
+        <div class="inline-slider-head">
+          <span>Dedos de Sukuna (Shrine +1.5%/dedo)</span>
+          <strong id="sukunaFingersVal">20 / 20 (+30%)</strong>
+        </div>
+        <input type="range" id="rangeSukunaFingers" min="0" max="20" step="1" value="20">
+      </div>
+
+      <div class="slot-group">
+        <div class="slot-group-head">
+          <span class="slot-group-title">Armas y Cursed Tools</span>
+          <span class="slot-meta" id="weaponCapacityMeta">2 slots activos</span>
+        </div>
+        <div class="slots-grid-2" id="weaponSlots"></div>
+      </div>
+
+      <div class="slot-group">
+        <div class="slot-group-head">
+          <span class="slot-group-title">Accesorios y Ropa (Body Slots)</span>
+          <label class="vanity-toggle" title="Toggle visual del inventario de CALAMITY">
+            <input type="checkbox" id="toggleVanity">
+            <span>Vanity</span>
+          </label>
+        </div>
+        <div class="slots-grid-2" id="gearSlots"></div>
+      </div>
+
+      <div class="slot-group">
+        <div class="slot-group-head">
+          <span class="slot-group-title">Perks & Flaws Activos</span>
+          <button type="button" class="btn-link" data-jump-tab="perks">Editar</button>
+        </div>
+        <div id="activeTraitsChips" class="chips-wrap"></div>
+      </div>
+
+      <div class="slot-group saved-group">
+        <div class="slot-group-head">
+          <span class="slot-group-title">Builds Guardadas & Comparador</span>
+          <span class="slot-meta" id="compareStatusBadge">Sin comparar</span>
+        </div>
+        <div id="savedBuildsList" class="saved-list"></div>
+      </div>
+    </section>
+
+    <!-- COLUMNA CENTRAL: CATÁLOGO, BUSCADOR Y FILTROS -->
+    <section class="panel panel-catalog" aria-label="Catálogo de CALAMITY">
+      <nav class="tabs-bar" id="catalogTabs" role="tablist" aria-label="Categorías del catálogo">
+        <button type="button" class="tab-btn active" role="tab" data-tab="clans">Clanes</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="paths">Paths</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="techniques">Técnicas</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="specials">Specials</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="perks">Perks / Flaws</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="weapons">Armas</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="accessories">Accesorios</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="clothing">Ropa</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="vows">Vows y Estados</button>
+      </nav>
+
+      <div class="catalog-toolbar" id="catalogToolbar">
+        <div class="search-wrap">
+          <input type="search" id="catalogSearch" placeholder="Buscar por nombre, efecto o fuente..." aria-label="Buscar en catálogo">
+        </div>
+        <div class="rarity-filters" id="rarityFilters" role="group" aria-label="Filtrar por rareza"></div>
+      </div>
+
+      <div id="activeSlotBanner" class="active-slot-banner" hidden></div>
+
+      <div id="catalogContent" class="catalog-content"></div>
+    </section>
+
+    <!-- COLUMNA DERECHA: SHRINE STATS, COMBATE Y DESGLOSE DE FÓRMULA -->
+    <section class="panel panel-stats" aria-label="Estadísticas y Cálculo de Daño">
+      <div class="panel-header">
+        <h2>Shrine · Estadísticas</h2>
+        <span class="panel-tag" id="compareIndicator">TIEMPO REAL</span>
+      </div>
+
+      <!-- Tarjetas KPI de combate -->
+      <div class="kpi-grid" id="combatKpis"></div>
+
+      <!-- Barras de los 7 stats -->
+      <div class="stats-section">
+        <div class="slot-group-head">
+          <span class="slot-group-title">Atributos (Base + Clan/Path + Equipo)</span>
+          <button type="button" class="btn-link" id="btnMaxStats">Max al Grado</button>
+        </div>
+        <div id="statBarsList" class="stat-bars-list"></div>
+      </div>
+
+      <!-- Panel auditable "Cómo se calcula" -->
+      <details class="audit-panel" open>
+        <summary class="audit-summary">
+          <span>Cómo se calcula el daño (Auditoría paso a paso)</span>
+          <span class="audit-badge">Transparencia total</span>
+        </summary>
+        <div class="audit-body">
+          <div class="audit-notice">
+            Los pasos marcados como <span class="pill-confirmed">Confirmado</span> provienen del Trello oficial / pruebas EA. Los marcados como <span class="pill-pending">Pendiente</span> son parámetros configurables porque el estudio no ha publicado la constante interna exacta.
+          </div>
+
+          <div class="audit-toggles" id="combatToggles"></div>
+
+          <div class="audit-block">
+            <h3>Daño Físico / Arma</h3>
+            <div id="breakdownPhysical" class="breakdown-list"></div>
+          </div>
+
+          <div class="audit-block">
+            <h3>Daño de Técnica Maldita</h3>
+            <div id="breakdownTechnique" class="breakdown-list"></div>
+          </div>
+
+          <details class="formula-settings">
+            <summary>Ajustar constantes pendientes de confirmar</summary>
+            <div class="formula-grid" id="formulaInputs"></div>
+          </details>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>CALAMITY Build Maker (PWA Estática) · Datos de <code>data/gameData.js</code> · Ver notas de verificación en <code>DATA_NOTES.md</code></span>
+    <span id="swStatus">PWA lista</span>
+  </footer>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

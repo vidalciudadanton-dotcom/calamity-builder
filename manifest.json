@@ -1,0 +1,19 @@
+{
+  "name": "CALAMITY Build Maker — Roblox RPG",
+  "short_name": "CALAMITY Builder",
+  "description": "Planificador de builds y calculadora de daño auditable para CALAMITY (Roblox — Sushi Deluxe Studios).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#08080c",
+  "theme_color": "#09090d",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

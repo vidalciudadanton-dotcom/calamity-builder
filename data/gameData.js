@@ -1,0 +1,970 @@
+/**
+ * CALAMITY (Roblox — Sushi Deluxe Studios)
+ * Base de datos oficial/verificada (Early Access — Diciembre 2026).
+ * Separada de la lógica para facilitar actualizaciones tras parches.
+ *
+ * NOTA: Cualquier estadística o constante no publicada oficialmente por el estudio
+ * lleva `pendingConfirm: true` y nunca se inventa como dato oficial.
+ */
+
+export const GAME_DATA = {
+  meta: {
+    gameName: 'CALAMITY',
+    studio: 'Sushi Deluxe Studios',
+    version: 'Early Access (Dic 2026)',
+    dataRevision: '2026-12-25',
+    baseBuildPoints: 20,
+    maxFlawRefund: 10,
+    maxTotalBuildPoints: 30,
+    statPointsPerLevel: 17,
+    cursePointsPerLevel: 2,
+    bonusCursePointsEvery10: 6,
+    defaultWeaponSlots: 2,
+    rikaExtraStorageSlots: 10,
+    barelyAnyCeToolSlots: 5
+  },
+
+  /**
+   * Rarezas basadas en las etiquetas oficiales del Trello de CALAMITY.
+   * Los códigos HEX exactos del cliente Roblox están pendientes de confirmar;
+   * los colores usados respetan exactamente el color oficial asignado en Trello.
+   */
+  rarities: {
+    common: {
+      id: 'common',
+      label: 'Common',
+      trelloColor: 'black_light',
+      color: '#9ca3af',
+      bg: 'rgba(156, 163, 175, 0.14)',
+      border: 'rgba(156, 163, 175, 0.45)'
+    },
+    uncommon: {
+      id: 'uncommon',
+      label: 'Uncommon',
+      trelloColor: 'green',
+      color: '#4ade80',
+      bg: 'rgba(74, 222, 128, 0.14)',
+      border: 'rgba(74, 222, 128, 0.48)'
+    },
+    rare: {
+      id: 'rare',
+      label: 'Rare',
+      trelloColor: 'blue',
+      color: '#38bdf8',
+      bg: 'rgba(56, 189, 248, 0.14)',
+      border: 'rgba(56, 189, 248, 0.5)'
+    },
+    legendary: {
+      id: 'legendary',
+      label: 'Legendary',
+      trelloColor: 'yellow_dark',
+      color: '#facc15',
+      bg: 'rgba(250, 204, 21, 0.14)',
+      border: 'rgba(250, 204, 21, 0.55)'
+    },
+    special_grade: {
+      id: 'special_grade',
+      label: 'Special Grade',
+      trelloColor: 'yellow_dark',
+      color: '#f59e0b',
+      bg: 'rgba(245, 158, 11, 0.16)',
+      border: 'rgba(245, 158, 11, 0.6)'
+    },
+    mythic: {
+      id: 'mythic',
+      label: 'Mythic',
+      trelloColor: 'purple',
+      color: '#c084fc',
+      bg: 'rgba(192, 132, 252, 0.16)',
+      border: 'rgba(192, 132, 252, 0.62)'
+    },
+    boss_relic: {
+      id: 'boss_relic',
+      label: 'Boss Relic',
+      trelloColor: 'red',
+      color: '#f43f5e',
+      bg: 'rgba(244, 63, 94, 0.16)',
+      border: 'rgba(244, 63, 94, 0.65)'
+    }
+  },
+
+  stats: [
+    { id: 'output', label: 'Output', short: 'OUT', color: '#c084fc', desc: 'Escala el daño de Técnicas Malditas y desbloquea nodos del Skill Tree.' },
+    { id: 'reserves', label: 'Reserves', short: 'RES', color: '#38bdf8', desc: 'Aumenta tu reserva máxima de Energía Maldita (CE).' },
+    { id: 'strength', label: 'Strength', short: 'STR', color: '#f97316', desc: 'Escala el daño físico (M1, artes marciales y armas/cursed tools).' },
+    { id: 'defense', label: 'Defense', short: 'DEF', color: '#22c55e', desc: 'Reduce el daño físico recibido.' },
+    { id: 'agility', label: 'Agility', short: 'AGI', color: '#facc15', desc: 'Velocidad de movimiento y respuesta física.' },
+    { id: 'barrier', label: 'Barrier', short: 'BAR', color: '#60a5fa', desc: 'Estadística defensiva para barreras, dominios y guardia.' },
+    { id: 'intelligence', label: 'Intelligence', short: 'INT', color: '#e879f9', desc: 'Atributo de utilidad/intercambio en clanes.' }
+  ],
+
+  grades: [
+    { id: 'grade_4', name: 'Grade 4', statCap: 50, baseHp: 100 },
+    { id: 'grade_3', name: 'Grade 3', statCap: 100, baseHp: 120 },
+    { id: 'grade_2', name: 'Grade 2', statCap: 150, baseHp: 145 },
+    { id: 'semi_grade_1', name: 'Semi-Grade 1', statCap: 200, baseHp: 170 },
+    { id: 'special_grade_1', name: 'Special Grade 1', statCap: 250, baseHp: 200 },
+    { id: 'special_grade', name: 'Special Grade', statCap: 300, baseHp: 240 }
+  ],
+
+  lifeModes: [
+    {
+      id: 'infinite',
+      name: 'Infinite Lives',
+      desc: 'Vidas ilimitadas. Valores estándar en Specials.'
+    },
+    {
+      id: 'permadeath',
+      name: 'Perma Death',
+      desc: '3 vidas máx., reencarnación tras nivel 20, reroll de Special cada 20 niveles y bonos mejorados en Specials.'
+    }
+  ],
+
+  clans: [
+    {
+      id: 'no_lineage',
+      name: 'No Lineage',
+      cost: 0,
+      rarity: 'common',
+      icon: 'assets/icons/clan.svg',
+      stats: {},
+      expBonus: 0.10,
+      discounts: {},
+      notes: 'Gratis. +10% EXP y deja los 20 puntos intactos.'
+    },
+    {
+      id: 'fujiwara',
+      name: 'Fujiwara',
+      cost: 2,
+      rarity: 'uncommon',
+      icon: 'assets/icons/clan.svg',
+      stats: { barrier: 8, intelligence: 4, strength: -6 },
+      discounts: {},
+      notes: 'Enfocado en Barrier e Intelligence para usuarios de dominio.'
+    },
+    {
+      id: 'sugawara',
+      name: 'Sugawara',
+      cost: 2,
+      rarity: 'uncommon',
+      icon: 'assets/icons/clan.svg',
+      stats: { reserves: 10, output: 2, defense: -6 },
+      discounts: {},
+      notes: 'Mayor bono de Reserves por 2 puntos.'
+    },
+    {
+      id: 'okkotsu',
+      name: 'Okkotsu',
+      cost: 2,
+      rarity: 'uncommon',
+      icon: 'assets/icons/clan.svg',
+      stats: { reserves: 8, output: 4, intelligence: -6 },
+      discounts: {},
+      notes: 'Equilibrio barato de Reserves y Output.'
+    },
+    {
+      id: 'itadori',
+      name: 'Itadori',
+      cost: 2,
+      rarity: 'uncommon',
+      icon: 'assets/icons/clan.svg',
+      stats: { strength: 8, agility: 4, barrier: -6 },
+      discounts: {},
+      notes: 'Ideal para brawlers físicos o Shrine con presupuesto ajustado.'
+    },
+    {
+      id: 'kugisaki',
+      name: 'Kugisaki',
+      cost: 2,
+      rarity: 'uncommon',
+      icon: 'assets/icons/clan.svg',
+      stats: { strength: 6, output: 6, reserves: -6 },
+      discounts: {},
+      notes: 'Reparto híbrido Strength + Output.'
+    },
+    {
+      id: 'fushiguro',
+      name: 'Fushiguro',
+      cost: 2,
+      rarity: 'uncommon',
+      icon: 'assets/icons/clan.svg',
+      stats: { agility: 8, barrier: 4, strength: -6 },
+      discounts: {},
+      notes: 'Movilidad y Barrier económicos.'
+    },
+    {
+      id: 'kamo',
+      name: 'Kamo (Big Three)',
+      cost: 5,
+      costNote: '5 pts en Trello/Destructoid (6 pts en BloxWaypoint — pendiente de confirmar)',
+      rarity: 'legendary',
+      icon: 'assets/icons/clan.svg',
+      stats: { output: 12, defense: 8, agility: -10, reserves: -6 },
+      discounts: { techniques: { blood_manipulation: 3 } },
+      notes: 'Descuenta Blood Manipulation en 3 puntos (10 → 7).'
+    },
+    {
+      id: 'gojo',
+      name: 'Gojo (Big Three)',
+      cost: 6,
+      rarity: 'mythic',
+      icon: 'assets/icons/clan.svg',
+      stats: { output: 12, reserves: 8, strength: -10, defense: -6 },
+      discounts: { techniques: { limitless: 6 } },
+      notes: 'Descuenta Limitless en 6 puntos (20 → 14). Bloqueado por Six Eyes.'
+    },
+    {
+      id: 'zenin',
+      name: "Zen'in (Big Three)",
+      cost: 6,
+      rarity: 'mythic',
+      icon: 'assets/icons/clan.svg',
+      stats: { strength: 12, agility: 8, reserves: -10, barrier: -6 },
+      discounts: {
+        techniques: { ten_shadows: 4, projection_sorcery: 3 },
+        paths: { no_cursed_energy: 3, barely_any_ce: 2 }
+      },
+      notes: 'Descuenta Ten Shadows (-4), Projection Sorcery (-3), No CE (-3) y Barely Any CE (-2).'
+    }
+  ],
+
+  paths: [
+    {
+      id: 'sorcerer',
+      name: 'Sorcerer Path',
+      cost: 0,
+      rarity: 'common',
+      icon: 'assets/icons/path.svg',
+      allowsTechnique: true,
+      hasCursedEnergy: true,
+      allowsBlackFlash: true,
+      stats: {},
+      statCapsOverride: {},
+      cursedToolBonus: 0,
+      notes: 'Energía maldita estándar y acceso a Técnicas Malditas.'
+    },
+    {
+      id: 'barely_any_ce',
+      name: 'Barely Any Cursed Energy',
+      cost: 4,
+      costNote: '4 pts en Calamities.wiki (5 pts en BloxWaypoint — pendiente de confirmar)',
+      rarity: 'rare',
+      icon: 'assets/icons/path.svg',
+      allowsTechnique: false,
+      hasCursedEnergy: true,
+      allowsBlackFlash: true,
+      stats: { strength: 20, agility: 20, defense: 10 },
+      statCapsOverride: { output: 25, reserves: 25 },
+      cursedToolBonus: 0.15,
+      ceMultiplier: 0.333,
+      weaponSlots: 5,
+      notes: 'Sin Técnica. +20 STR, +20 AGI, +10 DEF, Cursed Tools +15% daño, 5 herramientas, 1/3 CE, Output/Reserves tope 25.'
+    },
+    {
+      id: 'overwhelming_ce',
+      name: 'Overwhelming Cursed Energy',
+      cost: 6,
+      costNote: '6 pts en Calamities.wiki (8 pts en BloxWaypoint — pendiente de confirmar)',
+      rarity: 'legendary',
+      icon: 'assets/icons/path.svg',
+      allowsTechnique: true,
+      hasCursedEnergy: true,
+      allowsBlackFlash: true,
+      stats: {},
+      minBaseStats: { output: 100, reserves: 100 },
+      capMultiplierStats: { output: 1.5, reserves: 1.5 },
+      statCapsOverride: { strength: 25, agility: 25, defense: 25 },
+      cursedToolBonus: 0,
+      notes: 'Conserva Técnica. Output y Reserves empiezan en 100 y suben +50% sobre el tope del grado (450 en Special Grade). STR/AGI/DEF fijos máx. 25.'
+    },
+    {
+      id: 'no_cursed_energy',
+      name: 'No Cursed Energy (Full HR)',
+      cost: 11,
+      rarity: 'mythic',
+      icon: 'assets/icons/path.svg',
+      allowsTechnique: false,
+      hasCursedEnergy: false,
+      allowsBlackFlash: false,
+      stats: {},
+      statCapsOverride: { output: 0, reserves: 0 },
+      cursedToolBonus: 0.20,
+      cursedToolBonusNote: '+20% nodo HR reportado en comunidad (pendiente de confirmar valor base del path)',
+      vsSorcererBonus: 0.15,
+      notes: 'Sin Técnica, sin CE, sin Sense ni Black Flash. Inmune a sure-hits/veils; Cursed Tools golpean mucho más fuerte.'
+    }
+  ],
+
+  techniques: [
+    {
+      id: 'none',
+      name: 'No Technique',
+      cost: 0,
+      rarity: 'common',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Combate físico / Artes marciales / Armas'],
+      domain: 'Ninguno',
+      notes: 'Gratis. Obligatorio en caminos Heavenly Restriction sin técnica.'
+    },
+    {
+      id: 'inverse',
+      name: 'Inverse',
+      cost: 3,
+      rarity: 'common',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Inversión de daño (golpes fuertes pegan suave, golpes débiles pegan fuerte)'],
+      domain: 'No confirmado',
+      notes: 'Técnica defensiva más económica.'
+    },
+    {
+      id: 'cursed_energy_discharge',
+      name: 'Cursed Energy Discharge',
+      cost: 5,
+      rarity: 'common',
+      icon: 'assets/icons/technique.svg',
+      moves: ['3 Flechas curvadas (tap)', 'Rayo cargado que bloquea carga CE 3s (hold)'],
+      domain: 'No confirmado',
+      notes: 'Árbol compacto y muy amigable para empezar.'
+    },
+    {
+      id: 'boogie_woogie',
+      name: 'Boogie Woogie',
+      cost: 6,
+      rarity: 'uncommon',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Intercambio con Vibraslap', 'Swap con proyectiles', 'Finta'],
+      domain: 'No confirmado',
+      notes: 'Excelente utilidad y peleas en equipo.'
+    },
+    {
+      id: 'disaster_flames',
+      name: 'Disaster Flames',
+      cost: 7,
+      rarity: 'uncommon',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Fire Blast', 'Charged Volcano', 'Giant Fireball', 'Ember Insects', 'Maximum Meteor'],
+      domain: 'Confirmado (detalles pendientes)',
+      notes: 'Alto AoE y presión de quemadura.'
+    },
+    {
+      id: 'blood_manipulation',
+      name: 'Blood Manipulation',
+      cost: 10,
+      rarity: 'rare',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Blood Meteorite', 'Piercing Blood', 'Flowing Red Scale', 'Supernova'],
+      domain: 'No confirmado',
+      notes: 'Requiere gestión de medidor de sangre. 7 pts con clan Kamo.'
+    },
+    {
+      id: 'projection_sorcery',
+      name: 'Projection Sorcery',
+      cost: 10,
+      rarity: 'rare',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Frame Rush', 'Frame Barrage', 'Dash-Punch', 'Ring Barrage'],
+      domain: 'Time Cell Moon Palace (nombre por verificar)',
+      notes: 'Alta velocidad en 24 frames. 7 pts con clan Zen\'in.'
+    },
+    {
+      id: 'technique_extinguishment',
+      name: 'Technique Extinguishment',
+      cost: 13,
+      rarity: 'legendary',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Crosses of Light', "Jacob's Ladder", 'Vuelo/planeo', 'Unseal', 'Burnout anti-técnica'],
+      domain: 'No confirmado',
+      notes: 'Anula técnicas, Ten Shadows, votos y buffs enemigos.'
+    },
+    {
+      id: 'curse_manipulation',
+      name: 'Cursed Spirit Manipulation',
+      cost: 15,
+      rarity: 'legendary',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Summon Curse', 'Absorber maldiciones (E)', 'Mini Uzumaki', 'Maximum Uzumaki'],
+      domain: 'Ninguno',
+      notes: 'Invoca maldiciones capturadas escaladas con tus stats.'
+    },
+    {
+      id: 'copy_rika',
+      name: 'Copy (Rika)',
+      cost: 15,
+      rarity: 'legendary',
+      icon: 'assets/icons/rika.svg',
+      moves: ['Summon Rika', 'Copiar técnicas enemigas', 'Pure Love (solo Vow)'],
+      domain: 'Mutual Authentic Love',
+      addsRikaStorage: true,
+      notes: 'Añade 10 slots exclusivos de inventario en Rika.'
+    },
+    {
+      id: 'ten_shadows',
+      name: 'Ten Shadows',
+      cost: 16,
+      rarity: 'legendary',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Divine Dogs', 'Nue', 'Great Serpent', 'Round Deer', 'Piercing Ox', 'Max Elephant', 'Flood', 'Toad', 'Mahoraga'],
+      domain: 'Mencionado (nombre pendiente)',
+      notes: 'Rituales de doma por shikigami. 12 pts con clan Zen\'in.'
+    },
+    {
+      id: 'shrine',
+      name: 'Shrine',
+      cost: 18,
+      rarity: 'mythic',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Dismantle', 'Cleave', 'Web Dismantle', 'Fuga', 'World-Cutting Slash'],
+      domain: 'Malevolent Shrine (con o sin barrera)',
+      notes: 'Máxima sinergia con Sukuna\'s Vessel (+1.5% daño por dedo, hasta +30%).'
+    },
+    {
+      id: 'limitless',
+      name: 'Limitless',
+      cost: 20,
+      rarity: 'mythic',
+      icon: 'assets/icons/technique.svg',
+      moves: ['Reversal Red', 'Lapse Blue', 'Infinity (-33% daño recibido)', 'Teleport', 'Hollow Purple (200% Max)'],
+      domain: 'Unlimited Void (incluye 0.2s pasiva)',
+      notes: '14 pts con clan Gojo. Sinergia máxima con Six Eyes.'
+    }
+  ],
+
+  specials: [
+    {
+      id: 'none',
+      name: 'None',
+      rarity: 'common',
+      odds: '10%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: [],
+      desc: 'Sin rasgo innato. En Perma Death obtienes un reroll cada 20 niveles.',
+      modifiers: { infinite: {}, permadeath: {} }
+    },
+    {
+      id: 'onguard',
+      name: 'Onguard',
+      rarity: 'common',
+      odds: '10%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: [],
+      desc: 'El primer golpe que recibes en cada combate hace 30% (50% PD) menos daño.',
+      modifiers: {
+        infinite: { firstHitDr: 0.30 },
+        permadeath: { firstHitDr: 0.50 }
+      }
+    },
+    {
+      id: 'calm',
+      name: 'Calm',
+      rarity: 'common',
+      odds: '10%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: [],
+      desc: 'Las penalizaciones de Terrified son 50% (70% PD) más débiles en ti.',
+      modifiers: {
+        infinite: { terrifiedResist: 0.50 },
+        permadeath: { terrifiedResist: 0.70 }
+      }
+    },
+    {
+      id: 'curtain_call',
+      name: 'Curtain Call',
+      rarity: 'uncommon',
+      odds: '8.33%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: ['no_cursed_energy'],
+      desc: 'Veils, Simple Domains y Domain Expansions alcanzan 15% (30% PD) más lejos.',
+      modifiers: {
+        infinite: { domainRangeBonus: 0.15 },
+        permadeath: { domainRangeBonus: 0.30 }
+      }
+    },
+    {
+      id: 'vendetta',
+      name: 'Vendetta',
+      rarity: 'uncommon',
+      odds: '8.33%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: [],
+      desc: 'Quien te derrotó por última vez recibe +8% (+12% PD) más daño de ti.',
+      modifiers: {
+        infinite: { conditionalDmg: 0.08, conditionalLabel: 'Vendetta (vs objetivo)' },
+        permadeath: { conditionalDmg: 0.12, conditionalLabel: 'Vendetta PD (vs objetivo)' }
+      }
+    },
+    {
+      id: 'emotional',
+      name: 'Emotional',
+      rarity: 'uncommon',
+      odds: '8.33%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: ['no_cursed_energy'],
+      desc: 'Cada parry recupera 1% (2% PD) de tu Energía Maldita.',
+      modifiers: {
+        infinite: { parryCeRestore: 0.01 },
+        permadeath: { parryCeRestore: 0.02 }
+      }
+    },
+    {
+      id: 'locked_in',
+      name: 'Locked In',
+      rarity: 'rare',
+      odds: '6.67%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: [],
+      desc: 'Zone nunca baja del 10% (15% PD) y se llena 15% (25% PD) más rápido.',
+      modifiers: {
+        infinite: { zoneFillBonus: 0.15 },
+        permadeath: { zoneFillBonus: 0.25 }
+      }
+    },
+    {
+      id: 'electric_ce',
+      name: 'Electric CE',
+      rarity: 'rare',
+      odds: '6.67%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: ['no_cursed_energy'],
+      desc: 'Puños con CE cargan Kamutoke; ataques físicos tienen 1% (3% PD) de invocar rayo de 5 (6 PD) daño.',
+      modifiers: {
+        infinite: { lightningProcChance: 0.01, lightningProcDmg: 5 },
+        permadeath: { lightningProcChance: 0.03, lightningProcDmg: 6 }
+      }
+    },
+    {
+      id: 'rough_ce',
+      name: 'Rough CE',
+      rarity: 'rare',
+      odds: '6.67%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: ['no_cursed_energy'],
+      desc: 'Puños con CE +5% (+6.5% PD) daño y +7% (+9% PD) postura; mov. físicos +6.5% (+8% PD) daño y +10% (+12% PD) postura.',
+      modifiers: {
+        infinite: { physDmgBonus: 0.065, fistDmgBonus: 0.05 },
+        permadeath: { physDmgBonus: 0.08, fistDmgBonus: 0.065 }
+      }
+    },
+    {
+      id: 'chosen_by_sparks',
+      name: 'Chosen by The Sparks',
+      rarity: 'legendary',
+      odds: '1.25%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: ['no_cursed_energy', 'barely_any_ce'],
+      desc: 'Los Black Flashes ocurren con mucha más frecuencia. Bloquea caminos sin/poca CE.',
+      modifiers: {
+        infinite: { blackFlashBoost: true },
+        permadeath: { blackFlashBoost: true }
+      }
+    },
+    {
+      id: 'overwhelming_reserves',
+      name: 'Overwhelming Reserves',
+      rarity: 'legendary',
+      odds: '1.25%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: ['no_cursed_energy'],
+      desc: '+40% (+60% PD) de Energía Maldita máxima.',
+      modifiers: {
+        infinite: { ceBonus: 0.40 },
+        permadeath: { ceBonus: 0.60 }
+      }
+    },
+    {
+      id: 'soul_perception',
+      name: 'Soul Perception',
+      rarity: 'legendary',
+      odds: '1.25%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: [],
+      desc: 'El daño infligido no se puede curar durante 4s (7s PD). Desbloquea todo el poder de Soul Split Katana (ignora mitigación).',
+      modifiers: {
+        infinite: { antiHealSeconds: 4, sskFullPower: true },
+        permadeath: { antiHealSeconds: 7, sskFullPower: true }
+      }
+    },
+    {
+      id: 'prodigy',
+      name: 'Prodigy',
+      rarity: 'legendary',
+      odds: '1.25%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: [],
+      desc: '+25% EXP de Maldición y Grado. Learn copia el siguiente ataque que te golpea (2 usos).',
+      modifiers: {
+        infinite: { expBonus: 0.25 },
+        permadeath: { expBonus: 0.25 }
+      }
+    },
+    {
+      id: 'six_eyes',
+      name: 'Six Eyes',
+      rarity: 'mythic',
+      odds: '0.25%',
+      icon: 'assets/icons/special.svg',
+      locksClan: 'gojo',
+      blocksPaths: ['no_cursed_energy', 'barely_any_ce'],
+      desc: 'Todo cuesta 40% (60% PD) menos CE; Sense alcanza +100% (+150% PD) y ve a través de Hide. Bloquea al clan Gojo.',
+      modifiers: {
+        infinite: { ceCostReduction: 0.40 },
+        permadeath: { ceCostReduction: 0.60 }
+      }
+    },
+    {
+      id: 'sukunas_vessel',
+      name: "Sukuna's Vessel",
+      rarity: 'mythic',
+      odds: '0.25%',
+      icon: 'assets/icons/special.svg',
+      locksClan: null,
+      blocksPaths: ['no_cursed_energy'],
+      desc: 'Al 20% HP despierta a Sukuna (cada 15m). Con técnica Shrine: +1.5% daño por dedo (hasta +30% a 20 dedos).',
+      modifiers: {
+        infinite: { shrinePerFinger: 0.015 },
+        permadeath: { shrinePerFinger: 0.015 }
+      }
+    }
+  ],
+
+  perks: [
+    { id: 'someones_watching', name: "Someone's Watching", cost: 1, icon: 'assets/icons/perk.svg', conflicts: [], requires: null, desc: 'Ves a través de paredes durante 4s a quien inicie combate contigo.', modifiers: {} },
+    { id: 'eats_anything', name: 'Eats Anything', cost: 1, icon: 'assets/icons/perk.svg', conflicts: ['useless_when_hungry'], requires: null, desc: 'Hambre a la mitad de velocidad; cada comida cura 15% HP.', modifiers: {} },
+    { id: 'learns_the_hard_way', name: 'Learns the Hard Way', cost: 2, icon: 'assets/icons/perk.svg', conflicts: ['bored_by_weaklings'], requires: null, desc: '+60% EXP al derrotar enemigos de grado superior.', modifiers: {} },
+    { id: 'surprisingly_fast_walker', name: 'Surprisingly Fast Walker', cost: 2, icon: 'assets/icons/perk.svg', conflicts: [], requires: null, desc: 'Caminas un 40% más rápido.', modifiers: {} },
+    { id: 'feeling_lucky', name: 'Feeling Lucky', cost: 2, icon: 'assets/icons/perk.svg', conflicts: [], requires: null, desc: '1/3 combates empiezas bien (+20% daño, +50% CE); 1/5 empiezas mal (-10% daño).', modifiers: { luckyAvgDmg: (0.20 / 3) - (0.10 / 5) } },
+    { id: '50_meters_3_sec', name: '50 Meters in 3 Seconds', cost: 2, icon: 'assets/icons/perk.svg', conflicts: ['out_of_breath'], requires: null, desc: 'Primeros 3s de sprint +25% velocidad y sin coste de stamina (6s recarga).', modifiers: {} },
+    { id: 'works_for_money', name: 'Works for Money', cost: 2, icon: 'assets/icons/perk.svg', conflicts: ['owes_mei_mei'], requires: null, desc: 'Cada maldición/usuario derrotado paga ¥60–¥700 según su grado.', modifiers: {} },
+    { id: 'my_best_friend', name: 'My Best Friend', cost: 2, icon: 'assets/icons/perk.svg', conflicts: [], requires: null, desc: '+8% de daño cuando peleas a menos de 30 studs de un aliado.', modifiers: { conditionalDmg: 0.08, conditionalLabel: 'My Best Friend (en party)' } },
+    { id: 'having_fun_now', name: 'Having Fun Now', cost: 3, icon: 'assets/icons/perk.svg', conflicts: [], requires: null, desc: 'Adrenaline se activa al 40% HP (en vez de 25%) y otorga +15% daño.', modifiers: { conditionalDmg: 0.15, conditionalLabel: 'Having Fun Now (Adrenaline)' } },
+    { id: 'never_quite_empty', name: 'Never Quite Empty', cost: 3, icon: 'assets/icons/perk.svg', conflicts: ['leaks_ce'], requires: 'cursed_energy', desc: 'Al bajar de 10% CE en combate, recuperas 25% CE al instante (60s CD).', modifiers: {} },
+    { id: 'waits_for_it', name: 'Waits for It', cost: 3, icon: 'assets/icons/perk.svg', conflicts: ['sloppy_guard'], requires: null, desc: 'Mantén guardia 1s sin ser golpeado y el próximo golpe no consume postura.', modifiers: {} },
+    { id: 'seven_to_three', name: 'Seven to Three', cost: 3, icon: 'assets/icons/perk.svg', conflicts: [], requires: null, desc: 'Cada 7.º golpe con puños o arma hace +60% daño (~+8.57% promedio físico).', modifiers: { physAvgDmgBonus: 0.60 / 7 } },
+    { id: 'gorilla_build', name: 'Gorilla Build', cost: 4, icon: 'assets/icons/perk.svg', conflicts: [], requires: null, desc: '+15% HP máximo, -50% knockback recibido, -5% velocidad de sprint.', modifiers: { hpBonus: 0.15 } },
+    { id: 'too_stubborn_to_flinch', name: 'Too Stubborn to Flinch', cost: 4, icon: 'assets/icons/perk.svg', conflicts: ['glass_jaw'], requires: null, desc: 'Tras recibir 3 golpes seguidos, el 4.º no puede aturdirte ni derribarte (8s CD).', modifiers: {} },
+    { id: 'saves_the_big_one', name: 'Saves the Big One', cost: 4, icon: 'assets/icons/perk.svg', conflicts: ['burns_out'], requires: 'technique', desc: 'Tras 8s en combate sin usar tu técnica, la siguiente es gratis y pega +30% más fuerte.', modifiers: { conditionalCtDmg: 0.30, conditionalLabel: 'Saves the Big One (1er cast)' } },
+    { id: 'wont_stay_down', name: "Won't Stay Down", cost: 5, icon: 'assets/icons/perk.svg', conflicts: [], requires: null, desc: '1 vez por vida, un golpe letal no te tumba: 2s invulnerable y recuperas 25% HP.', modifiers: {} },
+    { id: 'late_punch', name: 'Late Punch', cost: 5, icon: 'assets/icons/perk.svg', conflicts: [], requires: 'cursed_energy', desc: 'Cada 4.º golpe físico impacta de nuevo 0.5s después por 50% de daño (~+12.5% promedio físico).', modifiers: { physAvgDmgBonus: 0.50 / 4 } }
+  ],
+
+  flaws: [
+    { id: 'bored_by_weaklings', name: 'Bored by Weaklings', refund: 1, icon: 'assets/icons/flaw.svg', conflicts: ['learns_the_hard_way'], requires: null, desc: 'Enemigos bajo tu grado dan 1/3 EXP; el resto -10% EXP.', modifiers: {} },
+    { id: 'useless_when_hungry', name: 'Useless When Hungry', refund: 1, icon: 'assets/icons/flaw.svg', conflicts: ['eats_anything'], requires: null, desc: 'Hambre 50% más rápido; bajo 50% hambre haces -15% daño.', modifiers: { conditionalDmgPenalty: 0.15 } },
+    { id: 'lost_your_glasses', name: 'Lost Your Glasses', refund: 1, icon: 'assets/icons/flaw.svg', conflicts: [], requires: 'cursed_energy', desc: 'Sin gafas equipadas, Sense (J) solo alcanza 1/3 de distancia.', modifiers: {} },
+    { id: 'infamous', name: 'Infamous', refund: 1, icon: 'assets/icons/flaw.svg', conflicts: [], requires: null, desc: 'Pierdes reputación con clanes el doble de rápido y ganas la mitad.', modifiers: {} },
+    { id: 'out_of_breath', name: 'Out of Breath', refund: 2, icon: 'assets/icons/flaw.svg', conflicts: ['50_meters_3_sec'], requires: null, desc: '-15% stamina; al agotarla no puedes correr ni hacer dash por 4s.', modifiers: {} },
+    { id: 'old_wounds_reopen', name: 'Old Wounds Reopen', refund: 2, icon: 'assets/icons/flaw.svg', conflicts: [], requires: null, desc: 'Cualquier golpe ≥8% HP te hace sangrar y el sangrado te hace +30% daño.', modifiers: {} },
+    { id: 'curses_love_you', name: 'Curses Love You', refund: 2, icon: 'assets/icons/flaw.svg', conflicts: [], requires: null, desc: 'Maldiciones y usuarios te detectan al doble de distancia y te priorizan.', modifiers: {} },
+    { id: 'owes_mei_mei', name: 'Owes Mei Mei', refund: 2, icon: 'assets/icons/flaw.svg', conflicts: ['works_for_money'], requires: null, desc: '25% de todo el Yen que ganas va directo a Mei Mei.', modifiers: {} },
+    { id: 'always_late', name: 'Always Late', refund: 3, icon: 'assets/icons/flaw.svg', conflicts: [], requires: null, desc: '-15% velocidad de sprint y +35% cooldown de dash.', modifiers: {} },
+    { id: 'leaks_ce', name: 'Leaks Cursed Energy', refund: 3, icon: 'assets/icons/flaw.svg', conflicts: ['never_quite_empty'], requires: 'cursed_energy', desc: 'Sobre 50% CE pierdes 1.5% CE/s y te detectan 50% más lejos.', modifiers: {} },
+    { id: 'sloppy_guard', name: 'Sloppy Guard', refund: 3, icon: 'assets/icons/flaw.svg', conflicts: ['waits_for_it'], requires: null, desc: 'El primer golpe al levantar guardia hace 2.5x daño de postura.', modifiers: {} },
+    { id: 'burns_in_the_sun', name: 'Burns in the Sun', refund: 4, icon: 'assets/icons/flaw.svg', conflicts: [], requires: null, desc: 'A plena luz del día fuera de un Veil recibes +25% daño.', modifiers: { conditionalDmgTaken: 0.25 } },
+    { id: 'glass_jaw', name: 'Glass Jaw', refund: 4, icon: 'assets/icons/flaw.svg', conflicts: ['too_stubborn_to_flinch'], requires: null, desc: 'Recibes +10% daño de todos los golpes y los golpes pesados te ralentizan 2.5s.', modifiers: { dmgTakenIncrease: 0.10 } },
+    { id: 'sparkless', name: 'Sparkless', refund: 4, icon: 'assets/icons/flaw.svg', conflicts: [], requires: 'cursed_energy', desc: 'Nunca puedes acertar un Black Flash.', modifiers: { disablesBlackFlash: true } },
+    { id: 'burns_out', name: 'Burns Out', refund: 4, icon: 'assets/icons/flaw.svg', conflicts: ['saves_the_big_one'], requires: 'technique', desc: 'Usar tu técnica 3 veces en 8s la bloquea durante 5s.', modifiers: {} },
+    { id: 'cant_finish_it', name: "Can't Finish It", refund: 4, icon: 'assets/icons/flaw.svg', conflicts: [], requires: null, desc: 'Contra jugadores bajo 40% HP haces -35% daño (no afecta a maldiciones).', modifiers: { conditionalPvpPenalty: 0.35 } }
+  ],
+
+  weapons: [
+    // Special Grade (6 oficiales en Trello)
+    {
+      id: 'kamutoke',
+      name: 'Kamutoke',
+      rarity: 'special_grade',
+      category: 'Cursed Tool',
+      isCursedTool: true,
+      icon: 'assets/icons/cursed-tool.svg',
+      source: 'Crafteo (Guild Base / Black Market) o drop de Sukuna Boss',
+      pendingConfirm: false,
+      cardStats: { damage: 51.5, speed: 33.5, reach: 6.5, guardBreak: 8, value: 25 },
+      notes: 'Carta confirmada. Sangrado + rayo + Overcharge (AoE 3s). Sinergia con Electric CE.'
+    },
+    {
+      id: 'soul_split_katana',
+      name: 'Soul Split Katana',
+      rarity: 'special_grade',
+      category: 'Cursed Tool',
+      isCursedTool: true,
+      icon: 'assets/icons/cursed-tool.svg',
+      source: 'Crafteo (Guild Base / Black Market) o drop de Maki Boss',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      ignoresDefenseWithSoulPerception: true,
+      notes: 'Stats exactos pendientes de confirmar. Con Soul Perception ignora mitigación de daño.'
+    },
+    {
+      id: 'inverted_spear_of_heaven',
+      name: 'Inverted Spear of Heaven',
+      rarity: 'special_grade',
+      category: 'Cursed Tool',
+      isCursedTool: true,
+      icon: 'assets/icons/cursed-tool.svg',
+      source: 'Crafteo (Guild Base / Black Market) o drop de Toji Boss',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar. Anula Infinity, contraataque y 3 habilidades.'
+    },
+    {
+      id: 'chain_of_a_thousand_miles',
+      name: 'Chain of a Thousand Miles',
+      rarity: 'special_grade',
+      category: 'Cursed Tool',
+      isCursedTool: true,
+      icon: 'assets/icons/cursed-tool.svg',
+      source: 'Crafteo (Guild Base / Black Market) o drop de Toji Boss',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar. Sinergia con Inverted Spear of Heaven.'
+    },
+    {
+      id: 'playful_cloud',
+      name: 'Playful Cloud',
+      rarity: 'special_grade',
+      category: 'Cursed Tool',
+      isCursedTool: true,
+      icon: 'assets/icons/cursed-tool.svg',
+      source: 'Crafteo (Guild Base / Black Market) o drop de Toji Boss',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar. Herramienta maldita puramente física.'
+    },
+    {
+      id: 'dual_pistols',
+      name: 'Dual Pistols',
+      rarity: 'special_grade',
+      category: 'Ranged',
+      isCursedTool: false,
+      icon: 'assets/icons/weapon.svg',
+      source: 'Jujutsu High Weapons Store',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar. Fuego sostenido en movimiento.'
+    },
+    // Rare (6 oficiales en Trello)
+    {
+      id: 'katana',
+      name: 'Katana',
+      rarity: 'rare',
+      category: 'Melee',
+      isCursedTool: false,
+      icon: 'assets/icons/weapon.svg',
+      source: 'Jujutsu High Weapons Store / Black Market / Crafteo',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar. Espada cuerpo a cuerpo equilibrada.'
+    },
+    {
+      id: 'tanto',
+      name: 'Tanto',
+      rarity: 'rare',
+      category: 'Melee',
+      isCursedTool: false,
+      icon: 'assets/icons/weapon.svg',
+      source: 'Jujutsu High Weapons Store / Black Market',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar. Combos cortos muy rápidos.'
+    },
+    {
+      id: 'rapier',
+      name: 'Rapier',
+      rarity: 'rare',
+      category: 'Melee',
+      isCursedTool: false,
+      icon: 'assets/icons/weapon.svg',
+      source: 'Jujutsu High Weapons Store',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar.'
+    },
+    {
+      id: 'glaive_staff',
+      name: 'Glaive Staff',
+      rarity: 'rare',
+      category: 'Melee',
+      isCursedTool: false,
+      icon: 'assets/icons/weapon.svg',
+      source: 'Jujutsu High Weapons Store',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar. Cortes amplios y onda de empuje.'
+    },
+    {
+      id: 'glock',
+      name: 'Glock',
+      rarity: 'rare',
+      category: 'Ranged',
+      isCursedTool: false,
+      icon: 'assets/icons/weapon.svg',
+      source: 'Jujutsu High Weapons Store / Black Market',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar. Pistola estándar.'
+    },
+    {
+      id: 'bow',
+      name: 'Bow',
+      rarity: 'rare',
+      category: 'Ranged',
+      isCursedTool: false,
+      icon: 'assets/icons/weapon.svg',
+      source: 'Jujutsu High Weapons Store / Black Market',
+      pendingConfirm: true,
+      cardStats: { damage: null, speed: null, reach: null, guardBreak: null },
+      notes: 'Stats exactos pendientes de confirmar. Flechas rápidas y disparo cargado.'
+    }
+  ],
+
+  accessories: [
+    // Boss Relics (4 oficiales en Trello)
+    {
+      id: 'jogos_fur_collar',
+      name: "Jogo's Fur Collar / Cape",
+      rarity: 'boss_relic',
+      slot: 'accessory',
+      icon: 'assets/icons/accessory.svg',
+      source: 'Jogo (Veil/Raid Boss)',
+      pendingConfirm: false,
+      stats: { output: 25, reserves: 16, barrier: -3 },
+      notes: 'Confirmado (TreyexGaming): +25 Output, +16 Reserves, -3 Barrier, +1 warmth.'
+    },
+    {
+      id: 'hanamis_bud',
+      name: "Hanami's Bud",
+      rarity: 'boss_relic',
+      slot: 'accessory',
+      icon: 'assets/icons/accessory.svg',
+      source: 'Hanami (Raid Boss)',
+      pendingConfirm: false,
+      stats: { barrier: 28, reserves: 28 },
+      notes: 'Confirmado (TreyexGaming): +28 Barrier, +28 Reserves.'
+    },
+    {
+      id: 'chosos_vest',
+      name: "Choso's Vest",
+      rarity: 'boss_relic',
+      slot: 'accessory',
+      icon: 'assets/icons/accessory.svg',
+      source: 'Choso (Veil/Raid Boss)',
+      pendingConfirm: true,
+      stats: {},
+      notes: 'Reliquia de jefe (Trello). Stats numéricos pendientes de confirmar.'
+    },
+    {
+      id: 'yutas_ring',
+      name: "Yuta's Ring",
+      rarity: 'boss_relic',
+      slot: 'accessory',
+      icon: 'assets/icons/accessory.svg',
+      source: 'Yuta (Challenge Boss)',
+      pendingConfirm: true,
+      stats: {},
+      notes: 'Reliquia de jefe (Trello). Stats numéricos pendientes de confirmar.'
+    },
+    // Rare (8 oficiales en Trello)
+    { id: 'sack_mask', name: 'Sack Mask', rarity: 'rare', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'cracked_mask', name: 'Cracked Mask', rarity: 'rare', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'cursed_visor', name: 'Cursed Visor', rarity: 'rare', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'ivory_oni', name: 'Ivory Oni', rarity: 'rare', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'shadow_veil', name: 'Shadow Veil', rarity: 'rare', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'sealed_relic', name: 'Sealed Relic', rarity: 'rare', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'broken_shackles', name: 'Broken Shackles', rarity: 'rare', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'inventory_curse', name: 'Inventory Curse', rarity: 'rare', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    // Uncommon (11 oficiales en Trello)
+    { id: 'cursed_tool_belt', name: 'Cursed Tool Belt', rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'respirator', name: 'Respirator', rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'sealing_headband', name: 'Sealing Headband', rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'hooded_poncho', name: 'Hooded Poncho', rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'fur_mantle', name: 'Fur Mantle', rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'shoulder_cape', name: 'Shoulder Cape', rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'sorcerers_cloak', name: "Sorcerer's Cloak", rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'exiles_cloak', name: "Exile's Cloak", rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'plate_carrier', name: 'Plate Carrier', rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'prayer_beads', name: 'Prayer Beads', rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'reinforced_gauntlets', name: 'Reinforced Gauntlets', rarity: 'uncommon', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    // Common (5 oficiales en Trello)
+    { id: 'round_shades', name: 'Round Shades', rarity: 'common', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Gafas (evitan la penalización de Lost Your Glasses). Stats pendientes.' },
+    { id: 'rect_glasses', name: 'Rect Glasses', rarity: 'common', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Gafas (evitan Lost Your Glasses). Stats pendientes.' },
+    { id: 'blindfold', name: 'Blindfold', rarity: 'common', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Bloquea la visión pasiva de Six Eyes. Stats pendientes.' },
+    { id: 'balaclava', name: 'Balaclava', rarity: 'common', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'stars_stripes_wrap', name: 'Stars and Stripes Wrap', rarity: 'common', slot: 'accessory', icon: 'assets/icons/accessory.svg', source: 'Trello Oficial', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' }
+  ],
+
+  clothingSets: [
+    // Boss Relic Sets (8 oficiales en Trello)
+    { id: 'makis_set', name: "Maki's Set", rarity: 'boss_relic', icon: 'assets/icons/clothing.svg', source: 'Maki Boss', pendingConfirm: true, stats: {}, notes: 'Set de Jefe (Trello). Stats pendientes de confirmar.' },
+    { id: 'mei_meis_set', name: "Mei Mei's Set", rarity: 'boss_relic', icon: 'assets/icons/clothing.svg', source: 'Boss Relic (Trello)', pendingConfirm: true, stats: {}, notes: 'Set de Jefe (Trello). Stats pendientes de confirmar.' },
+    { id: 'jogos_set', name: "Jogo's Set", rarity: 'boss_relic', icon: 'assets/icons/clothing.svg', source: 'Jogo Boss', pendingConfirm: true, stats: {}, notes: 'Set de Jefe (Trello). Stats pendientes de confirmar.' },
+    { id: 'chosos_set', name: "Choso's Set", rarity: 'boss_relic', icon: 'assets/icons/clothing.svg', source: 'Choso Boss', pendingConfirm: true, stats: {}, notes: 'Set de Jefe (Trello). Stats pendientes de confirmar.' },
+    { id: 'yutas_set', name: "Yuta's Set", rarity: 'boss_relic', icon: 'assets/icons/clothing.svg', source: 'Yuta Boss', pendingConfirm: true, stats: {}, notes: 'Set de Jefe (Trello). Stats pendientes de confirmar.' },
+    { id: 'hanamis_set', name: "Hanami's Set", rarity: 'boss_relic', icon: 'assets/icons/clothing.svg', source: 'Hanami Boss', pendingConfirm: true, stats: {}, notes: 'Set de Jefe (Trello). Stats pendientes de confirmar.' },
+    { id: 'naoyas_set', name: "Naoya's Set", rarity: 'boss_relic', icon: 'assets/icons/clothing.svg', source: 'Naoya Boss', pendingConfirm: true, stats: {}, notes: 'Set de Jefe (Trello). Stats pendientes de confirmar.' },
+    { id: 'tojis_set', name: "Toji's Set", rarity: 'boss_relic', icon: 'assets/icons/clothing.svg', source: 'Toji Boss', pendingConfirm: true, stats: {}, notes: 'Set de Jefe (Trello). Stats pendientes de confirmar.' },
+    // Rare Sets (8 oficiales en Trello)
+    { id: 'black_gi', name: 'Black Gi', rarity: 'rare', icon: 'assets/icons/clothing.svg', source: 'Tailor / Drops', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'tactical_vest', name: 'Tactical Vest', rarity: 'rare', icon: 'assets/icons/clothing.svg', source: 'Tailor / Drops', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'combat_set', name: 'Combat Set', rarity: 'rare', icon: 'assets/icons/clothing.svg', source: 'Tailor / Drops', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'harness_shirt', name: 'Harness Shirt', rarity: 'rare', icon: 'assets/icons/clothing.svg', source: 'Tailor / Drops', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'torn_set', name: 'Torn Set', rarity: 'rare', icon: 'assets/icons/clothing.svg', source: 'Tailor / Drops', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'shredded_set', name: 'Shredded Set', rarity: 'rare', icon: 'assets/icons/clothing.svg', source: 'Tailor / Drops', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'wrapped_set', name: 'Wrapped Set', rarity: 'rare', icon: 'assets/icons/clothing.svg', source: 'Tailor / Drops', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' },
+    { id: 'stained_set', name: 'Stained Set', rarity: 'rare', icon: 'assets/icons/clothing.svg', source: 'Tailor / Drops', pendingConfirm: true, stats: {}, notes: 'Stats pendientes de confirmar.' }
+  ],
+
+  bindingVows: {
+    caps: {
+      ctDamageMax: 0.75, // 75% total (60% máx por voto)
+      ctDamagePerVowMax: 0.60,
+      damageReductionMax: 0.40, // 40% total
+      maxLinksPerVow: 12,
+      maxBlackFlashMultiplier: 2.0
+    },
+    presets: [
+      { id: 'ct_cap', label: 'Votos CT Máx (+75% CT)', ctDmg: 75, physDmg: 0, dr: 0, ceBonus: 0, bfFreq: 1.0 },
+      { id: 'tank_cap', label: 'Votos Tanque (+40% DR)', ctDmg: 0, physDmg: 0, dr: 40, ceBonus: 0, bfFreq: 1.0 },
+      { id: 'hybrid_meta', label: 'Híbrido (+45% CT / +20% DR / +45% CE)', ctDmg: 45, physDmg: 0, dr: 20, ceBonus: 45, bfFreq: 1.5 },
+      { id: 'black_flash_2x', label: 'Black Flash x2 + 30% Físico', ctDmg: 0, physDmg: 30, dr: 15, ceBonus: 0, bfFreq: 2.0 }
+    ]
+  },
+
+  statusEffects: [
+    { id: 'refreshed', name: 'Refreshed (Bathhouse)', type: 'buff', physDmg: 0.06, ctDmg: 0, dmgTaken: 0, desc: '+6% daño físico, +15% reg. stamina.' },
+    { id: 'bloodlust', name: 'Bloodlust', type: 'mixed', physDmg: 0.08, ctDmg: 0.08, dmgTaken: 0.06, desc: '+8% daño infligido, +6% daño recibido, curación al 85%.' },
+    { id: 'unhinged', name: 'Unhinged', type: 'mixed', physDmg: 0.04, ctDmg: 0.04, dmgTaken: 0.04, desc: '+4% daño infligido, +4% daño recibido.' },
+    { id: 'frozen_target', name: 'Objetivo Frozen', type: 'buff', physDmg: 0.30, ctDmg: 0.30, dmgTaken: 0, desc: 'El siguiente golpe contra un objetivo congelado hace +30% daño.' },
+    { id: 'marked', name: 'Marked (sobre ti)', type: 'debuff', physDmg: 0, ctDmg: 0, dmgTaken: 0.15, desc: '+15% daño recibido de quien te marcó.' },
+    { id: 'terrified', name: 'Terrified', type: 'debuff', physDmg: -0.10, ctDmg: -0.10, dmgTaken: 0, affectedByCalm: true, desc: '-10% daño infligido (reducido por Special Calm).' },
+    { id: 'anemic', name: 'Anemic', type: 'debuff', physDmg: -0.20, ctDmg: -0.20, dmgTaken: 0, desc: '-20% daño infligido.' },
+    { id: 'weakened', name: 'Weakened', type: 'debuff', physDmg: -0.25, ctDmg: -0.25, dmgTaken: 0, desc: '-25% daño infligido.' }
+  ],
+
+  /**
+   * Parámetros de la fórmula marcados explícitamente como PENDIENTE DE CONFIRMAR.
+   * El usuario puede auditarlos y editarlos en vivo desde el panel "Cómo se calcula".
+   */
+  formulaDefaults: {
+    pendingConfirm: true,
+    baseTechniqueMoveDmg: 40,       // Daño base de prueba de una habilidad de técnica
+    baseWeaponDmgFallback: 35,      // Fallback si el arma seleccionada tiene stats pendientes de confirmar
+    outputScalingPerPoint: 0.005,   // +0.5% por punto de Output (configurable, pendiente de confirmar)
+    strengthScalingPerPoint: 0.005, // +0.5% por punto de Strength (configurable, pendiente de confirmar)
+    defenseMitigationK: 250,        // Curva DEF / (DEF + K) (configurable, pendiente de confirmar)
+    targetDefense: 100,             // Defensa del objetivo de prueba
+    blackFlashBaseChance: 0.05,     // 5% base (configurable, pendiente de confirmar)
+    blackFlashMultiplier: 2.0,      // 2.0x daño (configurable, pendiente de confirmar)
+    stackingMode: 'additive'        // 'additive' | 'multiplicative' (pendiente de confirmar)
+  }
+};
