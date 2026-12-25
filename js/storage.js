@@ -1,4 +1,4 @@
-import { createDefaultBuild } from './calculator.js';
+import { createDefaultBuild, createEmptyBuild } from './calculator.js';
 
 const STORAGE_KEY_SAVED = 'calamity_builder_saved_builds_v1';
 const STORAGE_KEY_CURRENT = 'calamity_builder_current_build_v1';
@@ -24,17 +24,19 @@ function fromBase64Url(b64) {
 }
 
 export function sanitizeBuild(input) {
-  const base = createDefaultBuild();
-  if (!input || typeof input !== 'object') return base;
+  const base = createEmptyBuild();
+  if (!input || typeof input !== 'object') return createDefaultBuild();
   return {
     ...base,
     ...input,
-    perks: Array.isArray(input.perks) ? [...new Set(input.perks)] : base.perks,
-    flaws: Array.isArray(input.flaws) ? [...new Set(input.flaws)] : base.flaws,
-    weapons: Array.isArray(input.weapons) ? [input.weapons[0] || null, input.weapons[1] || null] : base.weapons,
+    perks: Array.isArray(input.perks) ? [...new Set(input.perks)] : [],
+    flaws: Array.isArray(input.flaws) ? [...new Set(input.flaws)] : [],
+    weapons: Array.isArray(input.weapons) ? [input.weapons[0] || null, input.weapons[1] || null] : [null, null],
     accessories: Array.isArray(input.accessories)
       ? [input.accessories[0] || null, input.accessories[1] || null, input.accessories[2] || null]
-      : base.accessories,
+      : [null, null, null],
+    skillNodes: Array.isArray(input.skillNodes) ? [...new Set(['start', ...input.skillNodes])] : ['start'],
+    equippedVows: Array.isArray(input.equippedVows) ? [...new Set(input.equippedVows)] : [],
     activeStatuses: Array.isArray(input.activeStatuses) ? [...new Set(input.activeStatuses)] : [],
     allocatedStats: { ...base.allocatedStats, ...(input.allocatedStats || {}) },
     vows: { ...base.vows, ...(input.vows || {}) },
@@ -100,7 +102,7 @@ export function deleteSavedBuild(id) {
 export function exportBuildAsJSON(build) {
   const payload = {
     app: 'CALAMITY Build Maker (Roblox)',
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportedAt: new Date().toISOString(),
     build: sanitizeBuild(build)
   };

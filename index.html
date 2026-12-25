@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#09090d">
-  <meta name="description" content="Build Maker interactivo y calculadora de daño verificada para CALAMITY (Roblox — Sushi Deluxe Studios).">
-  <title>CALAMITY Build Maker — Roblox RPG</title>
+  <meta name="theme-color" content="#07070a">
+  <meta name="description" content="Build Maker interactivo, Árbol de Habilidades, Binding Vows y calculadora de daño verificada para CALAMITY (Roblox — Sushi Deluxe Studios).">
+  <title>CALAMITY Build Maker — Roblox Shrine &amp; Skill Tree</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./assets/icons/app-icon.svg">
   <link rel="stylesheet" href="./styles.css">
@@ -13,22 +13,35 @@
 <body>
   <header class="topbar" role="banner">
     <div class="topbar-brand">
-      <img src="./assets/icons/app-icon.svg" alt="CALAMITY" class="brand-icon" width="38" height="38">
+      <img src="./assets/icons/app-icon.svg" alt="CALAMITY" class="brand-icon" width="40" height="40">
       <div>
         <div class="brand-title-row">
-          <h1>CALAMITY <span class="brand-accent">BUILD MAKER</span></h1>
+          <h1>CALAMITY <span class="brand-accent">SHRINE BUILDER</span></h1>
           <span class="badge-ea">Roblox · EA Dic 2026</span>
         </div>
-        <p class="brand-sub">Sushi Deluxe Studios · Datos verificados del Trello oficial y guías</p>
+        <p class="brand-sub">Sushi Deluxe Studios · Creador 20 pts, Árbol de Habilidades y Binding Vows</p>
       </div>
     </div>
 
-    <div class="topbar-budget" id="budgetHeader" aria-live="polite">
-      <div class="budget-main">
-        <span class="budget-label">BUILD POINTS</span>
-        <span class="budget-value" id="budgetCounter">20 / 20</span>
+    <div class="topbar-meters">
+      <div class="topbar-budget" id="budgetHeader" aria-live="polite">
+        <div class="budget-main">
+          <span class="budget-label">POINTS</span>
+          <span class="budget-value" id="budgetCounter">20 LEFT OF 20</span>
+        </div>
+        <div class="budget-sub" id="budgetSub">0 gastados · +0 Flaws</div>
       </div>
-      <div class="budget-sub" id="budgetSub">0 gastados · +0 Flaws</div>
+
+      <div class="topbar-mini-stats">
+        <div class="mini-meter" title="Curse Points gastados en el Árbol de Habilidades">
+          <span class="mini-meter-label">SKILL TREE</span>
+          <strong id="headerCpSpent">0 CP</strong>
+        </div>
+        <div class="mini-meter" title="Binding Vows equipados">
+          <span class="mini-meter-label">VOWS</span>
+          <strong id="headerVowCount">0 activos</strong>
+        </div>
+      </div>
     </div>
 
     <div class="topbar-actions">
@@ -40,18 +53,42 @@
         Importar
         <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
       </label>
-      <button type="button" class="btn btn-danger-ghost" id="btnResetBuild" title="Restablecer build por defecto">Reset</button>
+      <button type="button" class="btn btn-danger" id="btnResetBuild" title="Limpiar toda la build con confirmación">Reiniciar Build</button>
     </div>
   </header>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <!-- MODAL DE CONFIRMACIÓN PARA REINICIAR BUILD -->
+  <dialog id="resetConfirmDialog" class="shrine-dialog" aria-labelledby="resetDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h2 id="resetDialogTitle">Reiniciar Build</h2>
+        <span class="panel-tag">CONFIRMACIÓN</span>
+      </div>
+      <p class="dialog-text">
+        ¿Seguro que quieres limpiar la build actual? Se restablecerán a cero:
+      </p>
+      <ul class="dialog-list">
+        <li>Clan, Path, Técnica Maldita, Special, Perks y Flaws</li>
+        <li>Armas, Accesorios y Set de Ropa</li>
+        <li>Todos los nodos y Curse Points del Árbol de Habilidades</li>
+        <li>Todos los Binding Vows, Estados y Stats asignados</li>
+        <li>Se actualizará <code>localStorage</code> y se limpiará el enlace <code>#build=</code></li>
+      </ul>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="btnCancelReset">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmReset">Sí, reiniciar build</button>
+      </div>
+    </div>
+  </dialog>
+
   <main class="workspace">
     <!-- COLUMNA IZQUIERDA: EQUIPO Y SLOTS INTERACTIVOS -->
     <section class="panel panel-loadout" aria-label="Equipo y Slots del Personaje">
       <div class="panel-header">
-        <h2>Personaje y Slots</h2>
-        <span class="panel-tag">CREATOR + INVENTARIO</span>
+        <h2>Personaje · Inventario</h2>
+        <span class="panel-tag">CREATOR + BODY</span>
       </div>
 
       <div class="quick-selectors">
@@ -60,7 +97,7 @@
           <select id="selectLifeMode"></select>
         </label>
         <label class="field">
-          <span>Grado (Stat Cap & HP)</span>
+          <span>Grado (Stat Cap &amp; HP)</span>
           <select id="selectGrade"></select>
         </label>
       </div>
@@ -68,7 +105,7 @@
       <div id="validationsBox" class="validations-box" aria-live="polite"></div>
 
       <div class="slot-group">
-        <div class="slot-group-title">Núcleo del Personaje (Haz clic para elegir)</div>
+        <div class="slot-group-title">Núcleo del Personaje (Clic para elegir)</div>
         <div class="slots-grid-2" id="coreSlots"></div>
       </div>
 
@@ -101,24 +138,24 @@
 
       <div class="slot-group">
         <div class="slot-group-head">
-          <span class="slot-group-title">Perks & Flaws Activos</span>
-          <button type="button" class="btn-link" data-jump-tab="perks">Editar</button>
+          <span class="slot-group-title">Perks, Flaws &amp; Vows Activos</span>
+          <button type="button" class="btn-link" data-jump-tab="vows">Vows</button>
         </div>
         <div id="activeTraitsChips" class="chips-wrap"></div>
       </div>
 
       <div class="slot-group saved-group">
         <div class="slot-group-head">
-          <span class="slot-group-title">Builds Guardadas & Comparador</span>
+          <span class="slot-group-title">Builds Guardadas &amp; Comparador</span>
           <span class="slot-meta" id="compareStatusBadge">Sin comparar</span>
         </div>
         <div id="savedBuildsList" class="saved-list"></div>
       </div>
     </section>
 
-    <!-- COLUMNA CENTRAL: CATÁLOGO, BUSCADOR Y FILTROS -->
-    <section class="panel panel-catalog" aria-label="Catálogo de CALAMITY">
-      <nav class="tabs-bar" id="catalogTabs" role="tablist" aria-label="Categorías del catálogo">
+    <!-- COLUMNA CENTRAL: SHRINE TABS (CATÁLOGO, SKILL TREE, VOWS) -->
+    <section class="panel panel-catalog" aria-label="Shrine y Catálogo de CALAMITY">
+      <nav class="tabs-bar" id="catalogTabs" role="tablist" aria-label="Secciones del Shrine">
         <button type="button" class="tab-btn active" role="tab" data-tab="clans">Clanes</button>
         <button type="button" class="tab-btn" role="tab" data-tab="paths">Paths</button>
         <button type="button" class="tab-btn" role="tab" data-tab="techniques">Técnicas</button>
@@ -127,7 +164,8 @@
         <button type="button" class="tab-btn" role="tab" data-tab="weapons">Armas</button>
         <button type="button" class="tab-btn" role="tab" data-tab="accessories">Accesorios</button>
         <button type="button" class="tab-btn" role="tab" data-tab="clothing">Ropa</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="vows">Vows y Estados</button>
+        <button type="button" class="tab-btn tab-featured" role="tab" data-tab="skilltree">Árbol (Skill Tree)</button>
+        <button type="button" class="tab-btn tab-featured" role="tab" data-tab="vows">Binding Vows</button>
       </nav>
 
       <div class="catalog-toolbar" id="catalogToolbar">
@@ -149,10 +187,8 @@
         <span class="panel-tag" id="compareIndicator">TIEMPO REAL</span>
       </div>
 
-      <!-- Tarjetas KPI de combate -->
       <div class="kpi-grid" id="combatKpis"></div>
 
-      <!-- Barras de los 7 stats -->
       <div class="stats-section">
         <div class="slot-group-head">
           <span class="slot-group-title">Atributos (Base + Clan/Path + Equipo)</span>
@@ -161,7 +197,6 @@
         <div id="statBarsList" class="stat-bars-list"></div>
       </div>
 
-      <!-- Panel auditable "Cómo se calcula" -->
       <details class="audit-panel" open>
         <summary class="audit-summary">
           <span>Cómo se calcula el daño (Auditoría paso a paso)</span>
@@ -169,8 +204,11 @@
         </summary>
         <div class="audit-body">
           <div class="audit-notice">
-            Los pasos marcados como <span class="pill-confirmed">Confirmado</span> provienen del Trello oficial / pruebas EA. Los marcados como <span class="pill-pending">Pendiente</span> son parámetros configurables porque el estudio no ha publicado la constante interna exacta.
+            <span class="pill-confirmed">Confirmado</span> = Trello oficial / pruebas EA.
+            <span class="pill-pending">Pendiente</span> = parámetro editable no publicado por el estudio.
           </div>
+
+          <div id="vowAuditStrip" class="vow-audit-strip"></div>
 
           <div class="audit-toggles" id="combatToggles"></div>
 
@@ -194,7 +232,7 @@
   </main>
 
   <footer class="footer">
-    <span>CALAMITY Build Maker (PWA Estática) · Datos de <code>data/gameData.js</code> · Ver notas de verificación en <code>DATA_NOTES.md</code></span>
+    <span>CALAMITY Shrine Build Maker (PWA) · Datos verificados en <code>data/gameData.js</code> · Notas en <code>DATA_NOTES.md</code></span>
     <span id="swStatus">PWA lista</span>
   </footer>
 

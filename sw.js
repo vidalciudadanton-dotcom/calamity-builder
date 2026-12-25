@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calamity-builder-v1';
+const CACHE_NAME = 'calamity-builder-v2';
 
 const APP_SHELL = [
   './',
@@ -22,7 +22,8 @@ const APP_SHELL = [
   './assets/icons/vow.svg',
   './assets/icons/perk.svg',
   './assets/icons/flaw.svg',
-  './assets/icons/rika.svg'
+  './assets/icons/rika.svg',
+  './assets/icons/skill-tree.svg'
 ];
 
 self.addEventListener('install', (event) => {

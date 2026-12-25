@@ -1,5 +1,5 @@
 import { GAME_DATA } from '../data/gameData.js';
-import { calculateBuild, compareBuilds, createDefaultBuild } from './calculator.js';
+import { calculateBuild, compareBuilds, createDefaultBuild, createEmptyBuild } from './calculator.js';
 import {
   decodeBuildFromHash,
   deleteSavedBuild,
@@ -17,17 +17,25 @@ const FALLBACK_ICON = './assets/icons/fallback.svg';
 const state = {
   build: createDefaultBuild(),
   activeTab: 'clans',
-  activeSlotTarget: null, // { type: 'weapon'|'accessory', index: 0|1|2 }
+  activeSlotTarget: null,
   searchQuery: '',
   rarityFilter: 'all',
   compareId: null,
-  savedBuilds: []
+  savedBuilds: [],
+  skillTreeView: {
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    inspectedNodeId: 'start'
+  }
 };
 
 const els = {
   budgetHeader: document.getElementById('budgetHeader'),
   budgetCounter: document.getElementById('budgetCounter'),
   budgetSub: document.getElementById('budgetSub'),
+  headerCpSpent: document.getElementById('headerCpSpent'),
+  headerVowCount: document.getElementById('headerVowCount'),
   buildNameInput: document.getElementById('buildNameInput'),
   selectLifeMode: document.getElementById('selectLifeMode'),
   selectGrade: document.getElementById('selectGrade'),
@@ -52,10 +60,12 @@ const els = {
   catalogContent: document.getElementById('catalogContent'),
   combatKpis: document.getElementById('combatKpis'),
   statBarsList: document.getElementById('statBarsList'),
+  vowAuditStrip: document.getElementById('vowAuditStrip'),
   combatToggles: document.getElementById('combatToggles'),
   breakdownPhysical: document.getElementById('breakdownPhysical'),
   breakdownTechnique: document.getElementById('breakdownTechnique'),
   formulaInputs: document.getElementById('formulaInputs'),
+  resetConfirmDialog: document.getElementById('resetConfirmDialog'),
   toast: document.getElementById('toast'),
   swStatus: document.getElementById('swStatus')
 };
@@ -138,10 +148,13 @@ function renderAll() {
 }
 
 function renderHeader(calc) {
-  const { budget } = calc;
+  const { budget, skillTreeSummary, vowsSummary } = calc;
   els.budgetCounter.textContent = `${budget.remaining} LEFT OF ${budget.totalBudget}`;
   els.budgetSub.textContent = `${budget.spent.total} gastados · +${budget.flawRefundCapped} pts por Flaws`;
   els.budgetHeader.classList.toggle('over-budget', budget.isOverBudget);
+
+  els.headerCpSpent.textContent = `${skillTreeSummary.cursePointsSpent} CP`;
+  els.headerVowCount.textContent = `${vowsSummary.activeCount} activos`;
 
   if (document.activeElement !== els.buildNameInput) {
     els.buildNameInput.value = state.build.name || '';
@@ -154,12 +167,10 @@ function renderHeader(calc) {
 function renderLoadout(calc) {
   const { entities, validations } = calc;
 
-  // Validaciones
   els.validationsBox.innerHTML = validations
     .map((v) => `<div class="val-item ${v.level}">${escapeHtml(v.text)}</div>`)
     .join('');
 
-  // Core slots
   const coreList = [
     { tab: 'clans', kicker: 'Clan', item: entities.clan, sub: `${calc.budget.spent.clan} pts` },
     { tab: 'paths', kicker: 'Path', item: entities.path, sub: `${calc.budget.spent.path} pts` },
@@ -183,7 +194,6 @@ function renderLoadout(calc) {
     })
     .join('');
 
-  // Sukuna fingers slider
   const showFingers = entities.special.id === 'sukunas_vessel' && entities.technique.id === 'shrine';
   els.sukunaFingersBox.hidden = !showFingers;
   if (showFingers) {
@@ -192,13 +202,11 @@ function renderLoadout(calc) {
     els.sukunaFingersVal.textContent = `${fCount} / 20 (+${(fCount * 1.5).toFixed(1)}%)`;
   }
 
-  // Weapon capacity meta
   const extraCaps = [];
   if (entities.technique.addsRikaStorage) extraCaps.push('Stored in Rika: +10 slots');
   if (entities.path.weaponSlots) extraCaps.push(`Path: hasta ${entities.path.weaponSlots} tools`);
   els.weaponCapacityMeta.textContent = extraCaps.length ? extraCaps.join(' · ') : '2 slots activos';
 
-  // Weapon slots
   els.weaponSlots.innerHTML = [0, 1]
     .map((idx) => {
       const w = entities.equippedWeapons[idx];
@@ -218,7 +226,6 @@ function renderLoadout(calc) {
     })
     .join('');
 
-  // Gear slots (3 Accessories + 1 Clothing Set)
   const accHtml = [0, 1, 2].map((idx) => {
     const acc = entities.equippedAccessories[idx];
     const r = acc ? rarityObj(acc.rarity) : null;
@@ -252,18 +259,20 @@ function renderLoadout(calc) {
 
   els.gearSlots.innerHTML = [...accHtml, clothHtml].join('');
 
-  // Perks & Flaws chips
   const chips = [
     ...entities.selectedPerks.map(
       (p) => `<span class="chip chip-perk">${escapeHtml(p.name)} (-${p.cost}) <button type="button" data-toggle-perk="${p.id}" aria-label="Quitar ${escapeHtml(p.name)}">×</button></span>`
     ),
     ...entities.selectedFlaws.map(
       (f) => `<span class="chip chip-flaw">${escapeHtml(f.name)} (+${f.refund}) <button type="button" data-toggle-flaw="${f.id}" aria-label="Quitar ${escapeHtml(f.name)}">×</button></span>`
+    ),
+    ...entities.activeVows.map(
+      (vw) => `<span class="chip chip-vow">${escapeHtml(vw.name)} <button type="button" data-toggle-vow="${vw.id}" aria-label="Quitar ${escapeHtml(vw.name)}">×</button></span>`
     )
   ];
   els.activeTraitsChips.innerHTML = chips.length
     ? chips.join('')
-    : '<span class="slot-meta">Sin Perks ni Flaws seleccionados.</span>';
+    : '<span class="slot-meta">Sin Perks, Flaws ni Binding Vows activos.</span>';
 }
 
 function matchesFilter(item) {
@@ -293,7 +302,7 @@ function renderCatalog(calc) {
     btn.classList.toggle('active', btn.dataset.tab === tab);
   });
 
-  const hideToolbar = tab === 'vows';
+  const hideToolbar = tab === 'vows' || tab === 'skilltree';
   els.catalogToolbar.hidden = hideToolbar;
   els.rarityFilters.hidden = tab === 'perks';
 
@@ -307,6 +316,11 @@ function renderCatalog(calc) {
     els.activeSlotBanner.hidden = true;
   }
 
+  if (tab === 'skilltree') {
+    renderSkillTree(calc);
+    return;
+  }
+
   if (tab === 'vows') {
     renderVowsAndStatuses(calc);
     return;
@@ -316,8 +330,7 @@ function renderCatalog(calc) {
   let html = '<div class="catalog-grid">';
 
   if (tab === 'clans') {
-    const list = GAME_DATA.clans.filter(matchesFilter);
-    html += list
+    html += GAME_DATA.clans.filter(matchesFilter)
       .map((c) => {
         const r = rarityObj(c.rarity);
         const sel = state.build.clanId === c.id;
@@ -330,7 +343,7 @@ function renderCatalog(calc) {
                 <div class="item-badges">
                   <span class="rarity-badge" style="color:${r.color};background:${r.bg}">${r.label}</span>
                   <span class="cost-badge">${c.cost} pts</span>
-                  ${c.costNote ? '<span class="pending-badge" title="' + escapeHtml(c.costNote) + '">Coste EA</span>' : ''}
+                  ${c.costNote ? `<span class="pending-badge" title="${escapeHtml(c.costNote)}">Coste EA</span>` : ''}
                 </div>
               </div>
             </div>
@@ -341,8 +354,7 @@ function renderCatalog(calc) {
       })
       .join('');
   } else if (tab === 'paths') {
-    const list = GAME_DATA.paths.filter(matchesFilter);
-    html += list
+    html += GAME_DATA.paths.filter(matchesFilter)
       .map((p) => {
         const r = rarityObj(p.rarity);
         const sel = state.build.pathId === p.id;
@@ -357,7 +369,7 @@ function renderCatalog(calc) {
                 <div class="item-badges">
                   <span class="rarity-badge" style="color:${r.color};background:${r.bg}">${r.label}</span>
                   <span class="cost-badge">${disc ? `<span class="strike">${p.cost}</span>` : ''}${finalCost} pts</span>
-                  ${p.costNote ? '<span class="pending-badge" title="' + escapeHtml(p.costNote) + '">Coste EA</span>' : ''}
+                  ${p.costNote ? `<span class="pending-badge" title="${escapeHtml(p.costNote)}">Coste EA</span>` : ''}
                 </div>
               </div>
             </div>
@@ -368,8 +380,7 @@ function renderCatalog(calc) {
       })
       .join('');
   } else if (tab === 'techniques') {
-    const list = GAME_DATA.techniques.filter(matchesFilter);
-    html += list
+    html += GAME_DATA.techniques.filter(matchesFilter)
       .map((t) => {
         const r = rarityObj(t.rarity);
         const sel = state.build.techniqueId === t.id;
@@ -394,8 +405,7 @@ function renderCatalog(calc) {
       })
       .join('');
   } else if (tab === 'specials') {
-    const list = GAME_DATA.specials.filter(matchesFilter);
-    html += list
+    html += GAME_DATA.specials.filter(matchesFilter)
       .map((sp) => {
         const r = rarityObj(sp.rarity);
         const sel = state.build.specialId === sp.id;
@@ -463,8 +473,7 @@ function renderCatalog(calc) {
       })
       .join('');
   } else if (tab === 'weapons') {
-    const list = GAME_DATA.weapons.filter(matchesFilter);
-    html += list
+    html += GAME_DATA.weapons.filter(matchesFilter)
       .map((w) => {
         const r = rarityObj(w.rarity);
         const sel = state.build.weapons.includes(w.id);
@@ -497,8 +506,7 @@ function renderCatalog(calc) {
       })
       .join('');
   } else if (tab === 'accessories') {
-    const list = GAME_DATA.accessories.filter(matchesFilter);
-    html += list
+    html += GAME_DATA.accessories.filter(matchesFilter)
       .map((a) => {
         const r = rarityObj(a.rarity);
         const sel = state.build.accessories.includes(a.id);
@@ -521,8 +529,7 @@ function renderCatalog(calc) {
       })
       .join('');
   } else if (tab === 'clothing') {
-    const list = GAME_DATA.clothingSets.filter(matchesFilter);
-    html += list
+    html += GAME_DATA.clothingSets.filter(matchesFilter)
       .map((c) => {
         const r = rarityObj(c.rarity);
         const sel = state.build.clothingId === c.id;
@@ -549,8 +556,274 @@ function renderCatalog(calc) {
   els.catalogContent.innerHTML = html;
 }
 
+/* ============================================================
+   ÁRBOL DE HABILIDADES INTERACTIVO (SVG + ZOOM + PANEO)
+   ============================================================ */
+function toggleSkillNode(nodeId) {
+  if (nodeId === 'start') return;
+  const nodes = GAME_DATA.skillTree.nodes;
+  const byNodeId = new Map(nodes.map((n) => [n.id, n]));
+  const active = new Set(state.build.skillNodes);
+
+  if (active.has(nodeId)) {
+    // Al desactivar un nodo, desactivar también descendientes que ya no tengan padre activo
+    active.delete(nodeId);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const id of [...active]) {
+        if (id === 'start') continue;
+        const n = byNodeId.get(id);
+        if (n && n.requiresNodes.length && !n.requiresNodes.some((p) => active.has(p))) {
+          active.delete(id);
+          changed = true;
+        }
+      }
+    }
+  } else {
+    // Activar nodo y toda su cadena de ancestros necesaria
+    const queue = [nodeId];
+    while (queue.length) {
+      const curr = queue.shift();
+      if (active.has(curr)) continue;
+      active.add(curr);
+      const n = byNodeId.get(curr);
+      if (n && n.requiresNodes.length) {
+        const hasAnyParent = n.requiresNodes.some((p) => active.has(p));
+        if (!hasAnyParent) queue.push(n.requiresNodes[0]);
+      }
+    }
+  }
+
+  state.build.skillNodes = [...active];
+  state.skillTreeView.inspectedNodeId = nodeId;
+  renderAll();
+}
+
+function renderSkillTree(calc) {
+  const tree = GAME_DATA.skillTree;
+  const activeSet = new Set(state.build.skillNodes);
+  const byNodeId = new Map(tree.nodes.map((n) => [n.id, n]));
+  const view = state.skillTreeView;
+  const inspected = byNodeId.get(view.inspectedNodeId) || tree.nodes[0];
+  const inspectedActive = activeSet.has(inspected.id);
+  const inspectedBranch = tree.branches[inspected.branch];
+
+  const legendHtml = Object.values(tree.branches)
+    .map((b) => `<span class="legend-dot"><i style="background:${b.color}"></i>${escapeHtml(b.label)}</span>`)
+    .join('');
+
+  // Edges SVG
+  const edgesSvg = [];
+  for (const node of tree.nodes) {
+    for (const parentId of node.requiresNodes) {
+      const p = byNodeId.get(parentId);
+      if (!p) continue;
+      const isEdgeActive = activeSet.has(node.id) && activeSet.has(parentId);
+      edgesSvg.push(
+        `<line class="st-edge ${isEdgeActive ? 'active' : ''}" x1="${p.x}" y1="${p.y}" x2="${node.x}" y2="${node.y}" />`
+      );
+    }
+  }
+
+  // Nodes SVG
+  const nodesSvg = tree.nodes
+    .map((n) => {
+      const b = tree.branches[n.branch] || tree.branches.core;
+      const isActive = activeSet.has(n.id);
+      const isInspected = inspected.id === n.id;
+      const r = n.id === 'start' ? 24 : 18;
+      const shortName = n.name.length > 22 ? `${n.name.slice(0, 20)}…` : n.name;
+      return `
+        <g class="st-node ${isActive ? 'active' : ''} ${isInspected ? 'inspected' : ''}" data-skill-node="${n.id}" transform="translate(${n.x}, ${n.y})">
+          <title>${escapeHtml(n.name)} (${n.cpCost} CP · Lv ${n.reqLevel}) — ${escapeHtml(n.desc)}</title>
+          ${isInspected ? `<circle class="node-ring" r="${r + 6}" />` : ''}
+          <circle class="node-bg" r="${r}" stroke="${b.color}" />
+          <text class="node-cp" y="4">${n.id === 'start' ? 'START' : `${n.cpCost}CP`}</text>
+          <text y="${r + 14}">${escapeHtml(shortName)}</text>
+        </g>
+      `;
+    })
+    .join('');
+
+  const reqParts = [`Curse Lv ${inspected.reqLevel}`, `${inspected.cpCost} Curse Points`];
+  if (inspected.reqStat) reqParts.push(`${inspected.reqStat.min} ${inspected.reqStat.stat.toUpperCase()}`);
+
+  els.catalogContent.innerHTML = `
+    <div class="skilltree-shell">
+      <div class="skilltree-topbar">
+        <div class="skilltree-legend">${legendHtml}</div>
+        <div class="skilltree-controls">
+          <span class="cost-badge">${calc.skillTreeSummary.nodeCount} nodos · ${calc.skillTreeSummary.cursePointsSpent} CP</span>
+          <button type="button" class="mini-btn" id="btnStZoomOut" title="Alejar">−</button>
+          <button type="button" class="mini-btn" id="btnStZoomReset" title="Centrar vista">100%</button>
+          <button type="button" class="mini-btn" id="btnStZoomIn" title="Acercar">+</button>
+          <button type="button" class="mini-btn del" id="btnStClear" title="Vaciar nodos del árbol">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="skilltree-viewport" id="skillTreeViewport">
+        <svg class="skilltree-svg" viewBox="0 0 ${tree.width} ${tree.height}" preserveAspectRatio="xMidYMid meet">
+          <g id="skillTreeGroup" transform="translate(${view.tx}, ${view.ty}) scale(${view.scale})">
+            ${edgesSvg.join('')}
+            ${nodesSvg}
+          </g>
+        </svg>
+      </div>
+
+      <div class="skilltree-inspector">
+        <div class="inspector-info">
+          <h3 style="color:${inspectedBranch.color}">${escapeHtml(inspected.name)}</h3>
+          <div class="inspector-meta">
+            <span class="rarity-badge" style="color:${inspectedBranch.color};background:rgba(255,255,255,0.06)">${escapeHtml(inspectedBranch.label)}</span>
+            <span class="cost-badge">${escapeHtml(reqParts.join(' · '))}</span>
+            ${inspected.pendingConfirm ? '<span class="pending-badge">Coste/efectos pendientes de confirmar</span>' : '<span class="pill-confirmed">Confirmado</span>'}
+          </div>
+          <p class="item-desc">${escapeHtml(inspected.desc)}</p>
+        </div>
+        <div>
+          ${
+            inspected.id === 'start'
+              ? '<span class="slot-meta">Nodo raíz siempre activo</span>'
+              : `<button type="button" class="btn ${inspectedActive ? 'btn-danger' : 'btn-primary'}" data-toggle-inspected-node="${inspected.id}">${inspectedActive ? 'Desactivar nodo' : 'Activar nodo'}</button>`
+          }
+        </div>
+      </div>
+    </div>
+  `;
+
+  attachSkillTreePanZoom();
+}
+
+function attachSkillTreePanZoom() {
+  const viewport = document.getElementById('skillTreeViewport');
+  const group = document.getElementById('skillTreeGroup');
+  if (!viewport || !group) return;
+
+  const applyTransform = () => {
+    const { tx, ty, scale } = state.skillTreeView;
+    group.setAttribute('transform', `translate(${tx}, ${ty}) scale(${scale})`);
+  };
+
+  let dragging = false;
+  let moved = false;
+  let startX = 0;
+  let startY = 0;
+  let originTx = 0;
+  let originTy = 0;
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.st-node')) return;
+    dragging = true;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    originTx = state.skillTreeView.tx;
+    originTy = state.skillTreeView.ty;
+    viewport.setPointerCapture(e.pointerId);
+  });
+
+  viewport.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+    state.skillTreeView.tx = originTx + dx;
+    state.skillTreeView.ty = originTy + dy;
+    applyTransform();
+  });
+
+  viewport.addEventListener('pointerup', () => {
+    dragging = false;
+  });
+
+  viewport.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.12 : -0.12;
+      state.skillTreeView.scale = Math.max(0.55, Math.min(2.2, Number((state.skillTreeView.scale + delta).toFixed(2))));
+      applyTransform();
+    },
+    { passive: false }
+  );
+
+  viewport.querySelectorAll('.st-node').forEach((nodeEl) => {
+    nodeEl.addEventListener('mouseenter', () => {
+      const id = nodeEl.dataset.skillNode;
+      if (state.skillTreeView.inspectedNodeId !== id) {
+        state.skillTreeView.inspectedNodeId = id;
+        renderSkillTree(calculateBuild(state.build));
+      }
+    });
+    nodeEl.addEventListener('click', (e) => {
+      if (moved) return;
+      e.stopPropagation();
+      toggleSkillNode(nodeEl.dataset.skillNode);
+    });
+  });
+
+  document.getElementById('btnStZoomIn')?.addEventListener('click', () => {
+    state.skillTreeView.scale = Math.min(2.2, Number((state.skillTreeView.scale + 0.18).toFixed(2)));
+    applyTransform();
+  });
+  document.getElementById('btnStZoomOut')?.addEventListener('click', () => {
+    state.skillTreeView.scale = Math.max(0.55, Number((state.skillTreeView.scale - 0.18).toFixed(2)));
+    applyTransform();
+  });
+  document.getElementById('btnStZoomReset')?.addEventListener('click', () => {
+    state.skillTreeView.scale = 1;
+    state.skillTreeView.tx = 0;
+    state.skillTreeView.ty = 0;
+    applyTransform();
+  });
+  document.getElementById('btnStClear')?.addEventListener('click', () => {
+    state.build.skillNodes = ['start'];
+    state.skillTreeView.inspectedNodeId = 'start';
+    renderAll();
+    showToast('Árbol de habilidades reiniciado');
+  });
+}
+
+/* ============================================================
+   BINDING VOWS (GIVE UP / ASK FOR) Y ESTADOS DE COMBATE
+   ============================================================ */
 function renderVowsAndStatuses(calc) {
   const v = state.build.vows;
+  const vs = calc.vowsSummary;
+
+  const vowCardsHtml = GAME_DATA.bindingVows.catalog
+    .map((vw) => {
+      const isSelected = state.build.equippedVows.includes(vw.id);
+      return `
+        <article class="vow-equip-card ${isSelected ? 'selected' : ''}" data-toggle-vow="${vw.id}">
+          <div class="item-card-head">
+            ${iconTag('assets/icons/vow.svg', vw.name)}
+            <div>
+              <h3 class="item-title">${escapeHtml(vw.name)}</h3>
+              <div class="item-badges">
+                <span class="cost-badge">${vw.linksEarned} Links</span>
+                <span class="rarity-badge" style="color:#d8b4fe;background:rgba(168,85,247,0.16)">${escapeHtml(vw.trigger)}</span>
+                ${vw.pendingLinks ? '<span class="pending-badge">Links Ask pendientes</span>' : '<span class="pill-confirmed">Links confirmados</span>'}
+              </div>
+            </div>
+          </div>
+          <div class="vow-split">
+            <div class="vow-half give">
+              <span class="vow-half-label">Give Up (Sacrificio)</span>
+              ${escapeHtml(vw.giveUp)}
+            </div>
+            <div class="vow-half ask">
+              <span class="vow-half-label">Ask For (Ventaja)</span>
+              ${escapeHtml(vw.askFor)}
+            </div>
+          </div>
+          <div class="vow-penalty-line"><strong>Penalización:</strong> ${escapeHtml(vw.penaltyText)}</div>
+        </article>
+      `;
+    })
+    .join('');
+
   const presetsHtml = GAME_DATA.bindingVows.presets
     .map((p) => `<button type="button" class="mini-btn" data-vow-preset="${p.id}">${escapeHtml(p.label)}</button>`)
     .join('');
@@ -578,43 +851,54 @@ function renderVowsAndStatuses(calc) {
 
   els.catalogContent.innerHTML = `
     <div class="vows-layout">
-      <div class="vow-card">
-        <div class="slot-group-head">
-          <span class="slot-group-title">Binding Vows (Shrine · Topes reales verificados)</span>
-          <span class="pill-confirmed">Máx 12 Links / voto</span>
+      <div class="vows-summary-bar">
+        <div>
+          <strong>Binding Vows Activos: ${vs.activeCount}</strong>
+          <span class="slot-meta"> · Total Links: ${vs.totalLinks} · CT +${vs.ctDmgPct}% (máx 75%) · DR +${vs.drPct}% (máx 40%) · BF ${vs.bfFreq.toFixed(1)}x</span>
         </div>
-        <div class="vow-presets">${presetsHtml}</div>
-
-        <div class="vow-slider-row">
-          <label for="vowCtDmg">Daño de Técnica Maldita (Tope real: +75% total, 60%/voto)</label>
-          <strong>+${v.ctDmg}%</strong>
-          <input type="range" id="vowCtDmg" data-vow-field="ctDmg" min="0" max="75" step="5" value="${v.ctDmg}">
-        </div>
-
-        <div class="vow-slider-row">
-          <label for="vowPhysDmg">Daño Físico por Vows (Tope exacto pendiente, máx 75%)</label>
-          <strong>+${v.physDmg}%</strong>
-          <input type="range" id="vowPhysDmg" data-vow-field="physDmg" min="0" max="75" step="5" value="${v.physDmg}">
-        </div>
-
-        <div class="vow-slider-row">
-          <label for="vowDr">Reducción de Daño / DR (Tope real: +40% total)</label>
-          <strong>+${v.dr}%</strong>
-          <input type="range" id="vowDr" data-vow-field="dr" min="0" max="40" step="5" value="${v.dr}">
-        </div>
-
-        <div class="vow-slider-row">
-          <label for="vowCeBonus">Energía Maldita extra (+45% cuesta 5 Links)</label>
-          <strong>+${v.ceBonus}%</strong>
-          <input type="range" id="vowCeBonus" data-vow-field="ceBonus" min="0" max="90" step="5" value="${v.ceBonus}">
-        </div>
-
-        <div class="vow-slider-row">
-          <label for="vowBfFreq">Multiplicador frecuencia Black Flash (Tope real: 2.0x)</label>
-          <strong>${Number(v.bfFreq).toFixed(1)}x</strong>
-          <input type="range" id="vowBfFreq" data-vow-field="bfFreq" min="1" max="2" step="0.1" value="${v.bfFreq}">
-        </div>
+        ${
+          vs.penalties.length
+            ? `<span class="stat-pill neg">Penalizaciones: ${escapeHtml(vs.penalties.join(' · '))}</span>`
+            : '<span class="stat-pill pos">Sin penalizaciones numéricas directas</span>'
+        }
       </div>
+
+      <div>
+        <div class="slot-group-title">Equipar Binding Vows (Shrine · Give Up / Ask For)</div>
+        <div class="vow-cards-grid">${vowCardsHtml}</div>
+      </div>
+
+      <details class="vow-card">
+        <summary style="cursor:pointer;font-weight:800;font-size:0.8rem">Ajuste manual adicional de Vows (Sliders con topes reales)</summary>
+        <div style="margin-top:10px">
+          <div class="vow-presets">${presetsHtml}</div>
+          <div class="vow-slider-row">
+            <label for="vowCtDmg">Extra Daño CT manual (Tope global: +75%)</label>
+            <strong>+${v.ctDmg}%</strong>
+            <input type="range" id="vowCtDmg" data-vow-field="ctDmg" min="0" max="75" step="5" value="${v.ctDmg}">
+          </div>
+          <div class="vow-slider-row">
+            <label for="vowPhysDmg">Extra Daño Físico manual</label>
+            <strong>+${v.physDmg}%</strong>
+            <input type="range" id="vowPhysDmg" data-vow-field="physDmg" min="0" max="75" step="5" value="${v.physDmg}">
+          </div>
+          <div class="vow-slider-row">
+            <label for="vowDr">Extra Reducción de Daño manual (Tope global: +40%)</label>
+            <strong>+${v.dr}%</strong>
+            <input type="range" id="vowDr" data-vow-field="dr" min="0" max="40" step="5" value="${v.dr}">
+          </div>
+          <div class="vow-slider-row">
+            <label for="vowCeBonus">Extra Energía Maldita manual</label>
+            <strong>+${v.ceBonus}%</strong>
+            <input type="range" id="vowCeBonus" data-vow-field="ceBonus" min="0" max="90" step="5" value="${v.ceBonus}">
+          </div>
+          <div class="vow-slider-row">
+            <label for="vowBfFreq">Frecuencia Black Flash manual (Tope global: 2.0x)</label>
+            <strong>${Number(v.bfFreq).toFixed(1)}x</strong>
+            <input type="range" id="vowBfFreq" data-vow-field="bfFreq" min="1" max="2" step="0.1" value="${v.bfFreq}">
+          </div>
+        </div>
+      </details>
 
       <div>
         <div class="slot-group-title">Estados de Combate Activos (Trello Oficial)</div>
@@ -625,12 +909,11 @@ function renderVowsAndStatuses(calc) {
 }
 
 function renderStatsAndCombat(calc, diff, compRef) {
-  const { vitals, damage, stats, breakdown } = calc;
+  const { vitals, damage, stats, breakdown, vowsSummary, skillTreeSummary } = calc;
 
   els.compareIndicator.textContent = compRef ? `VS: ${compRef.name.toUpperCase()}` : 'TIEMPO REAL';
   els.compareStatusBadge.textContent = compRef ? `Comparando vs ${compRef.name}` : 'Sin comparar';
 
-  // KPIs
   els.combatKpis.innerHTML = `
     <div class="kpi-card highlight">
       <div class="kpi-label"><span>Daño Físico / Arma</span>${diff ? formatDelta(diff.physicalAvg) : ''}</div>
@@ -644,17 +927,16 @@ function renderStatsAndCombat(calc, diff, compRef) {
     </div>
     <div class="kpi-card">
       <div class="kpi-label"><span>HP Máximo / EHP</span>${diff ? formatDelta(diff.effectiveHp) : ''}</div>
-      <div class="kpi-value">${vitals.maxHp} <span style="font-size:0.78rem;color:var(--text-muted)">(${vitals.effectiveHp} EHP)</span></div>
-      <div class="kpi-sub">DR Total est.: ${vitals.totalDrPct}% · Base Grado: ${vitals.baseHp} HP</div>
+      <div class="kpi-value">${vitals.maxHp} <span style="font-size:0.75rem;color:var(--text-muted)">(${vitals.effectiveHp} EHP)</span></div>
+      <div class="kpi-sub">DR Total est.: ${vitals.totalDrPct}%${vitals.vowHpPenalty > 0 ? ` · Vow -${Math.round(vitals.vowHpPenalty * 100)}% HP` : ''}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label"><span>Índice CE (Reserves)</span>${diff ? formatDelta(diff.cursedEnergyIndex) : ''}</div>
-      <div class="kpi-value">${vitals.cursedEnergyIndex}</div>
-      <div class="kpi-sub">${vitals.ceCostReduction > 0 ? `Six Eyes: -${Math.round(vitals.ceCostReduction * 100)}% coste CE` : 'Coste CE estándar'}</div>
+      <div class="kpi-label"><span>Índice CE · Tree CP</span>${diff ? formatDelta(diff.cursedEnergyIndex) : ''}</div>
+      <div class="kpi-value">${vitals.cursedEnergyIndex} <span style="font-size:0.75rem;color:#d8b4fe">(${skillTreeSummary.cursePointsSpent} CP)</span></div>
+      <div class="kpi-sub">${vitals.ceCostReduction > 0 ? `Six Eyes: -${Math.round(vitals.ceCostReduction * 100)}% coste CE` : 'Coste CE estándar'}${skillTreeSummary.hasRct ? ' · RCT ✓' : ''}</div>
     </div>
   `;
 
-  // 7 Stat Bars
   els.statBarsList.innerHTML = GAME_DATA.stats
     .map((st) => {
       const s = stats[st.id];
@@ -686,17 +968,29 @@ function renderStatsAndCombat(calc, diff, compRef) {
     })
     .join('');
 
-  // Toggles condicionales de combate
-  const t = state.build.toggles;
-  els.combatToggles.innerHTML = `
-    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="conditionalBuffs" ${t.conditionalBuffs ? 'checked' : ''}> Buffs condicionales (Perks/Vendetta)</label>
-    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="infinityActive" ${t.infinityActive ? 'checked' : ''}> Infinity activa (-33% daño)</label>
-    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="daylightActive" ${t.daylightActive ? 'checked' : ''}> Luz solar (Burns in the Sun)</label>
-    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="vsSorcerer" ${t.vsSorcerer ? 'checked' : ''}> Objetivo Hechicero (HR +15%)</label>
-    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="vsLowHpPlayer" ${t.vsLowHpPlayer ? 'checked' : ''}> Jugador &lt;40% HP (Can't Finish It)</label>
+  // Resumen de Vows & Skill Tree dentro del panel "Cómo se calcula"
+  const treeTags = [];
+  if (skillTreeSummary.hasRct) treeTags.push('RCT activo');
+  if (skillTreeSummary.parryWindowBonus > 0) treeTags.push(`Parry +${Math.round(skillTreeSummary.parryWindowBonus * 100)}%`);
+  if (skillTreeSummary.barrierShred2x) treeTags.push('Barrier Breaker 2x');
+  if (skillTreeSummary.skillToolBonus > 0) treeTags.push(`Tool Master +${Math.round(skillTreeSummary.skillToolBonus * 100)}%`);
+  if (skillTreeSummary.skillDrBonus > 0) treeTags.push(`Thick Hide +${Math.round(skillTreeSummary.skillDrBonus * 100)}% DR`);
+
+  els.vowAuditStrip.innerHTML = `
+    <div><strong>Binding Vows (${vowsSummary.activeCount}):</strong> CT +${vowsSummary.ctDmgPct}% · Físico +${vowsSummary.physDmgPct}% · DR +${vowsSummary.drPct}% · CE +${vowsSummary.ceBonusPct}% · BF ${vowsSummary.bfFreq.toFixed(1)}x</div>
+    ${vowsSummary.penalties.length ? `<div style="color:#fda4af;margin-top:2px"><strong>Penalizaciones de Vows:</strong> ${escapeHtml(vowsSummary.penalties.join(' | '))}</div>` : ''}
+    <div style="color:#c4b5fd;margin-top:2px"><strong>Skill Tree (${skillTreeSummary.cursePointsSpent} CP):</strong> ${treeTags.length ? escapeHtml(treeTags.join(' · ')) : 'Sin pasivas de combate activas'}</div>
   `;
 
-  // Breakdown lists
+  const t = state.build.toggles;
+  els.combatToggles.innerHTML = `
+    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="conditionalBuffs" ${t.conditionalBuffs ? 'checked' : ''}> Buffs condicionales</label>
+    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="infinityActive" ${t.infinityActive ? 'checked' : ''}> Infinity (-33% daño)</label>
+    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="daylightActive" ${t.daylightActive ? 'checked' : ''}> Luz solar</label>
+    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="vsSorcerer" ${t.vsSorcerer ? 'checked' : ''}> Objetivo Hechicero</label>
+    <label class="toggle-chip"><input type="checkbox" data-combat-toggle="vsLowHpPlayer" ${t.vsLowHpPlayer ? 'checked' : ''}> Jugador &lt;40% HP</label>
+  `;
+
   const renderSteps = (steps) =>
     steps
       .map(
@@ -715,7 +1009,6 @@ function renderStatsAndCombat(calc, diff, compRef) {
   els.breakdownPhysical.innerHTML = renderSteps(breakdown.physical);
   els.breakdownTechnique.innerHTML = renderSteps(breakdown.technique);
 
-  // Editable formula parameters
   const f = state.build.formula;
   els.formulaInputs.innerHTML = `
     <label class="formula-field">
@@ -758,7 +1051,7 @@ function renderStatsAndCombat(calc, diff, compRef) {
 
 function renderSavedBuilds() {
   if (!state.savedBuilds.length) {
-    els.savedBuildsList.innerHTML = '<div class="slot-meta">Aún no has guardado ninguna build. Pulsa "Guardar" arriba para activar el comparador (+/-).</div>';
+    els.savedBuildsList.innerHTML = '<div class="slot-meta">Guarda una build arriba para compararla (+ / -) en tiempo real.</div>';
     return;
   }
 
@@ -770,7 +1063,7 @@ function renderSavedBuilds() {
         <div class="saved-item ${isCmp ? 'comparing' : ''}">
           <div class="saved-info">
             <div class="saved-name">${escapeHtml(entry.name)}</div>
-            <div class="saved-meta">${escapeHtml(c.entities.clan.name)} · ${escapeHtml(c.entities.technique.name)} · ${c.budget.spent.total}/${c.budget.totalBudget} pts</div>
+            <div class="saved-meta">${escapeHtml(c.entities.clan.name)} · ${escapeHtml(c.entities.technique.name)} · ${c.skillTreeSummary.cursePointsSpent} CP · ${c.vowsSummary.activeCount} Vows</div>
           </div>
           <div class="saved-btns">
             <button type="button" class="mini-btn" data-load-saved="${entry.id}">Cargar</button>
@@ -823,6 +1116,18 @@ function toggleArrayItem(arr, id) {
   else arr.push(id);
 }
 
+function performFullBuildReset() {
+  state.build = createEmptyBuild();
+  state.activeSlotTarget = null;
+  state.skillTreeView.inspectedNodeId = 'start';
+  saveCurrentBuild(state.build);
+  if (window.location.hash) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+  renderAll();
+  showToast('Build reiniciada por completo (equipo, árbol, Vows y URL limpiados)');
+}
+
 function bindEvents() {
   els.buildNameInput.addEventListener('input', (e) => {
     state.build.name = e.target.value;
@@ -870,7 +1175,31 @@ function bindEvents() {
     renderCatalog(calculateBuild(state.build));
   });
 
-  // Delegación global de clics interactivos
+  // Modal de Reiniciar Build
+  document.getElementById('btnResetBuild').addEventListener('click', () => {
+    if (typeof els.resetConfirmDialog.showModal === 'function') {
+      els.resetConfirmDialog.showModal();
+    } else if (window.confirm('¿Reiniciar toda la build (equipo, árbol de habilidades, Vows y enlace #build=)?')) {
+      performFullBuildReset();
+    }
+  });
+
+  document.getElementById('btnCancelReset').addEventListener('click', () => {
+    els.resetConfirmDialog.close();
+  });
+
+  document.getElementById('btnConfirmReset').addEventListener('click', () => {
+    els.resetConfirmDialog.close();
+    performFullBuildReset();
+  });
+
+  els.resetConfirmDialog.addEventListener('click', (e) => {
+    if (e.target === els.resetConfirmDialog) {
+      els.resetConfirmDialog.close();
+    }
+  });
+
+  // Delegación global de clics
   document.addEventListener('click', (e) => {
     const clearBtn = e.target.closest('[data-clear-slot]');
     if (clearBtn) {
@@ -929,6 +1258,19 @@ function bindEvents() {
       return;
     }
 
+    const vowEl = e.target.closest('[data-toggle-vow]');
+    if (vowEl) {
+      toggleArrayItem(state.build.equippedVows, vowEl.dataset.toggleVow);
+      renderAll();
+      return;
+    }
+
+    const toggleInspected = e.target.closest('[data-toggle-inspected-node]');
+    if (toggleInspected) {
+      toggleSkillNode(toggleInspected.dataset.toggleInspectedNode);
+      return;
+    }
+
     const statusEl = e.target.closest('[data-toggle-status]');
     if (statusEl) {
       toggleArrayItem(state.build.activeStatuses, statusEl.dataset.toggleStatus);
@@ -975,7 +1317,6 @@ function bindEvents() {
     }
   });
 
-  // Inputs delegados (stats, vows, toggles, fórmula)
   document.addEventListener('input', (e) => {
     const statKey = e.target.dataset?.statInput;
     if (statKey) {
@@ -1010,7 +1351,6 @@ function bindEvents() {
     }
   });
 
-  // Acciones del Header y Botón Max Stats
   document.getElementById('btnMaxStats').addEventListener('click', () => {
     const calc = calculateBuild(state.build);
     for (const st of GAME_DATA.stats) {
@@ -1035,7 +1375,7 @@ function bindEvents() {
       await navigator.clipboard.writeText(fullUrl);
       showToast('Enlace compartible (#build=...) copiado al portapapeles');
     } catch {
-      showToast('URL actualizada con #build=... (cópiala desde la barra de direcciones)');
+      showToast('URL actualizada con #build=... (cópiala desde la barra)');
     }
   });
 
@@ -1059,14 +1399,6 @@ function bindEvents() {
     }
   });
 
-  document.getElementById('btnResetBuild').addEventListener('click', () => {
-    state.build = createDefaultBuild();
-    state.activeSlotTarget = null;
-    window.history.replaceState(null, '', window.location.pathname);
-    renderAll();
-    showToast('Build restablecida');
-  });
-
   window.addEventListener('hashchange', () => {
     const fromHash = decodeBuildFromHash(window.location.hash);
     if (fromHash) {
@@ -1084,7 +1416,7 @@ async function registerServiceWorker() {
   }
   try {
     await navigator.serviceWorker.register('./sw.js');
-    els.swStatus.textContent = 'PWA Offline lista';
+    els.swStatus.textContent = 'PWA Offline lista (v2)';
   } catch {
     els.swStatus.textContent = 'Modo local (SW requiere HTTPS/localhost)';
   }

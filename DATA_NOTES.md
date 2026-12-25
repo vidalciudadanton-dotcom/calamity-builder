@@ -172,3 +172,30 @@ Dado que CALAMITY acaba de abrir Early Access (16 dic. 2026) y Sushi Deluxe Stud
 8. **Paleta HEX exacta, tipografía exacta e iconos oficiales descargables de la UI:**
    - **Confirmado de la UI:** Inventario con **slots de equipo corporal (Body equipment slots)**, toggle de **Vanity**, almacenamiento **`Stored in Rika (0/10)`**, mochila de **40 slots**, contador de **Yen (`¥`)**, atajos `I` (Inventario), `C` (Crafting), `M` (Menú), `T` (alternar Hotbar 1 / Hotbar 2), menú de **Shrine** con pestañas `Statistics`, `Skill Tree`, `Vows` y `Fast Travel`, y creador de personaje de 9 pasos con contador `POINTS X LEFT OF 20`.
    - **Pendiente de confirmar:** códigos HEX exactos del HUD/menús, nombre exacto de la fuente usada en Roblox Studio y los archivos de iconos originales (que viven como assets privados de Roblox `rbxassetid://` o vistas previas de Trello no redistribuibles directamente). Para la Fase 2 prepararemos **SVGs propios fieles al estilo oscuro/maldito de JJK y CALAMITY** con fallback limpio en `assets/icons/` y los colores de rareza basados en el Trello oficial.
+
+---
+
+## 5. Actualización — Investigación de Árbol de Habilidades (Skill Tree) y Binding Vows
+
+### 5.1 Estructura real del Árbol de Habilidades (Shrine → Skill Tree)
+- **Economía confirmada:** Cada Curse Level otorga **2 Curse Points** (+ **6 Curse Points** extra cada 10 niveles). Cada nodo verifica 3 requisitos: **Curse Level**, **Atributo** (ej. `Output`) y **Curse Points**, además de la conexión con su nodo previo.
+- **3 troncos principales desde el nodo central `START` (BloxWaypoint / Calamities.wiki / RobloxCalamity):**
+  1. **Curse (Técnica Maldita / Heavenly Restriction / Recovery):**
+     - Nodos de técnica con puertas confirmadas: `Cleave` (Curse Lv 12, 45 Output), `Infinity` (Curse Lv 14, 50 Output), nodo avanzado de técnica (Curse Lv 18, 70 Output, 5 CP), `Reverse Cursed Technique` (cura y regenera extremidades), `Acquired Taste` (elimina *Unpleasant Taste* en Curse Manipulation).
+     - Rama exclusiva de **Heavenly Restriction**: `Predator's Stride`, `Tool Master` (+20% daño Cursed Tools reportado), `Nothing To Read`, `Thick Hide`, `Flesh Mends`, `Barrier Breaker` (**Curse Lv 18, 5 CP** confirmado: inmunidad a sure-hits de dominio y daño 2x a barreras), `Sorcerer Killer` (**Curse Lv 37** confirmado; +15% daño físico vs hechiceros reportado).
+  2. **Strength / Martial Arts:** `Rush`, `Hook Shot`, `Upkick`, `Triple Kick` (≤3 CP), `Axe Kick`, `Bullet Barrage` (≤3 CP), `Divergent Fist`, `Flurry`, `Drop Kick`, `High Kick Rush` (≤3 CP).
+  3. **Defense / Guard Styles & Flow:** `Clean Read`, `Iron Guard`, `Counter Kick`, `Perfect Read`, `Kip-Up`, `Ghost Step`, `Unbroken`, pasivas de Flow (ej. ventana de parry +40% reportada) y **Keystones a Curse Level 30**.
+- **Pendiente de confirmar (Skill Tree):** Costes exactos en Curse Points, nivel exacto y cifras porcentuales de los nodos de Martial Arts, Defense/Guard Styles, RCT y de varios nodos de HR (`Predator's Stride`, `Nothing To Read`, `Thick Hide`, `Flesh Mends`, coste CP de `Tool Master` y `Sorcerer Killer`). Todos aparecen marcados como `Pendiente de confirmar` en el árbol interactivo sin inventar bonos falsos.
+
+### 5.2 Sistema real de Binding Vows (Shrine → Vows)
+- **Funcionamiento confirmado:** Pantalla de dos columnas: **`GIVE UP`** (sacrificios que generan **Links**) y **`ASK FOR`** (recompensas que gastan **Links**). Límite de **12 Links por voto**; no existe límite total publicado de votos creados (se asignan a ranuras rápidas con `Hold X + número`). Romper una condición activa **Vow Breaker** (gran pérdida inmediata de HP).
+- **6 categorías de Sacrificio (`Give Up`) confirmadas:**
+  - *My Body:* Ambos brazos (`+12 Links`), ambas piernas (`+10 Links`), pierna izquierda rota (`+5 Links`), brazo izquierdo roto (`+4 Links`), sangrado 1% HP/s (`+2 Links`), -10% HP máx (`+1 Link`), -20% HP máx (Links pendientes), reducir DR o Strength (Links pendientes).
+  - *What I Won't Use:* Renunciar a armas sin usar (`~+10 Links`), renunciar a movimientos sin usar (Links pendientes).
+  - *My Cursed Energy:* -10% o -33% CE, drenaje 1% CE/s, mitad de barra Reversal (Links pendientes).
+  - *Paid at Once:* 1 vida de Perma Death (`+12 Links`), 20% HP al activar.
+  - *Oaths I Keep:* Decir "Phase" (`+2 Links`), cántico de 3 palabras (`~+6 Links`), juramentos de combate.
+  - *Only When:* "Solo sobre 25% HP" (se desactiva sin romperse bajo 25% HP).
+- **Recompensas (`Ask For`) y topes confirmados:** Daño CT (**+75% total máx**, +60% por voto), Reducción de Daño (**+40% total máx**), Energía Maldita (`+45% CE` = **5 Links** confirmado), Frecuencia Black Flash (**hasta 2x**, máx en 2 votos), Daño Físico (tope exacto pendiente), Curación RCT (probado hasta +150%), más movimientos exclusivos de Vow (`200% Hollow Purple`, `World-Cutting Slash`, `Pure Love`, `Black Flash Chain`).
+- **Pendiente de confirmar (Vows):** Tabla completa de coste en Links de cada recompensa `Ask For` (solo `+45% CE = 5 Links` está publicado textualmente) y tope exacto de Daño Físico por Vows.
+
