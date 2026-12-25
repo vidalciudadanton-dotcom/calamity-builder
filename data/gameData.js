@@ -157,7 +157,7 @@ export const GAME_DATA = {
       name: 'Okkotsu',
       cost: 2,
       rarity: 'uncommon',
-      icon: 'assets/icons/clan.svg',
+      icon: 'assets/icons/clan-okkotsu.svg',
       stats: { reserves: 8, output: 4, intelligence: -6 },
       discounts: {},
       notes: 'Equilibrio barato de Reserves y Output.'
@@ -167,7 +167,7 @@ export const GAME_DATA = {
       name: 'Itadori',
       cost: 2,
       rarity: 'uncommon',
-      icon: 'assets/icons/clan.svg',
+      icon: 'assets/icons/clan-itadori.svg',
       stats: { strength: 8, agility: 4, barrier: -6 },
       discounts: {},
       notes: 'Ideal para brawlers físicos o Shrine con presupuesto ajustado.'
@@ -198,7 +198,7 @@ export const GAME_DATA = {
       cost: 5,
       costNote: '5 pts en Trello/Destructoid (6 pts en BloxWaypoint — pendiente de confirmar)',
       rarity: 'legendary',
-      icon: 'assets/icons/clan.svg',
+      icon: 'assets/icons/clan-kamo.svg',
       stats: { output: 12, defense: 8, agility: -10, reserves: -6 },
       discounts: { techniques: { blood_manipulation: 3 } },
       notes: 'Descuenta Blood Manipulation en 3 puntos (10 → 7).'
@@ -208,7 +208,7 @@ export const GAME_DATA = {
       name: 'Gojo (Big Three)',
       cost: 6,
       rarity: 'mythic',
-      icon: 'assets/icons/clan.svg',
+      icon: 'assets/icons/clan-gojo.svg',
       stats: { output: 12, reserves: 8, strength: -10, defense: -6 },
       discounts: { techniques: { limitless: 6 } },
       notes: 'Descuenta Limitless en 6 puntos (20 → 14). Bloqueado por Six Eyes.'
@@ -218,7 +218,7 @@ export const GAME_DATA = {
       name: "Zen'in (Big Three)",
       cost: 6,
       rarity: 'mythic',
-      icon: 'assets/icons/clan.svg',
+      icon: 'assets/icons/clan-zenin.svg',
       stats: { strength: 12, agility: 8, reserves: -10, barrier: -6 },
       discounts: {
         techniques: { ten_shadows: 4, projection_sorcery: 3 },
@@ -341,7 +341,7 @@ export const GAME_DATA = {
       name: 'Disaster Flames',
       cost: 7,
       rarity: 'uncommon',
-      icon: 'assets/icons/technique.svg',
+      icon: 'assets/icons/tech-flames.svg',
       moves: ['Fire Blast', 'Charged Volcano', 'Giant Fireball', 'Ember Insects', 'Maximum Meteor'],
       domain: 'Confirmado (detalles pendientes)',
       notes: 'Alto AoE y presión de quemadura.'
@@ -351,7 +351,7 @@ export const GAME_DATA = {
       name: 'Blood Manipulation',
       cost: 10,
       rarity: 'rare',
-      icon: 'assets/icons/technique.svg',
+      icon: 'assets/icons/tech-blood.svg',
       moves: ['Blood Meteorite', 'Piercing Blood', 'Flowing Red Scale', 'Supernova'],
       domain: 'No confirmado',
       notes: 'Requiere gestión de medidor de sangre. 7 pts con clan Kamo.'
@@ -402,7 +402,7 @@ export const GAME_DATA = {
       name: 'Ten Shadows',
       cost: 16,
       rarity: 'legendary',
-      icon: 'assets/icons/technique.svg',
+      icon: 'assets/icons/tech-tenshadows.svg',
       moves: ['Divine Dogs', 'Nue', 'Great Serpent', 'Round Deer', 'Piercing Ox', 'Max Elephant', 'Flood', 'Toad', 'Mahoraga'],
       domain: 'Mencionado (nombre pendiente)',
       notes: 'Rituales de doma por shikigami. 12 pts con clan Zen\'in.'
@@ -412,7 +412,7 @@ export const GAME_DATA = {
       name: 'Shrine',
       cost: 18,
       rarity: 'mythic',
-      icon: 'assets/icons/technique.svg',
+      icon: 'assets/icons/tech-shrine.svg',
       moves: ['Dismantle', 'Cleave', 'Web Dismantle', 'Fuga', 'World-Cutting Slash'],
       domain: 'Malevolent Shrine (con o sin barrera)',
       notes: 'Máxima sinergia con Sukuna\'s Vessel (+1.5% daño por dedo, hasta +30%).'
@@ -422,10 +422,185 @@ export const GAME_DATA = {
       name: 'Limitless',
       cost: 20,
       rarity: 'mythic',
-      icon: 'assets/icons/technique.svg',
+      icon: 'assets/icons/tech-limitless.svg',
       moves: ['Reversal Red', 'Lapse Blue', 'Infinity (-33% daño recibido)', 'Teleport', 'Hollow Purple (200% Max)'],
       domain: 'Unlimited Void (incluye 0.2s pasiva)',
       notes: '14 pts con clan Gojo. Sinergia máxima con Six Eyes.'
+    }
+  ],
+
+  /**
+   * 8 presets rápidos inspirados en calamityroblox.com ("Start from").
+   */
+  presets: [
+    {
+      id: 'megumi',
+      name: 'Megumi',
+      icon: 'assets/icons/tech-tenshadows.svg',
+      build: {
+        name: 'Megumi Ten Shadows',
+        gradeId: 'special_grade',
+        clanId: 'zenin',
+        pathId: 'sorcerer',
+        techniqueId: 'ten_shadows',
+        specialId: 'prodigy',
+        perks: [],
+        flaws: [],
+        weapons: ['katana', null],
+        accessories: ['hanamis_bud', null, null],
+        clothingId: 'black_gi',
+        skillNodes: ['ts_dogs', 'ts_toad', 'ts_nue', 'ts_serpent'],
+        equippedVows: [],
+        allocatedStats: { output: 260, reserves: 260, strength: 120, defense: 180, agility: 200, barrier: 160, intelligence: 80 }
+      }
+    },
+    {
+      id: 'sukuna',
+      name: 'Sukuna',
+      icon: 'assets/icons/tech-shrine.svg',
+      build: {
+        name: 'Sukuna Shrine',
+        gradeId: 'special_grade',
+        clanId: 'itadori',
+        pathId: 'sorcerer',
+        techniqueId: 'shrine',
+        specialId: 'sukunas_vessel',
+        sukunaFingers: 20,
+        perks: [],
+        flaws: [],
+        weapons: ['kamutoke', null],
+        accessories: ['jogos_fur_collar', null, null],
+        clothingId: 'jogos_set',
+        skillNodes: ['shr_dismantle', 'shr_cleave', 'shr_web', 'shr_rct', 'shr_fuga'],
+        equippedVows: ['vow_unused_weapons_ct60'],
+        allocatedStats: { output: 300, reserves: 260, strength: 220, defense: 200, agility: 180, barrier: 160, intelligence: 80 }
+      }
+    },
+    {
+      id: 'yuta',
+      name: 'Yuta',
+      icon: 'assets/icons/rika.svg',
+      build: {
+        name: 'Yuta Copy (Rika)',
+        gradeId: 'special_grade',
+        clanId: 'okkotsu',
+        pathId: 'sorcerer',
+        techniqueId: 'copy_rika',
+        specialId: 'overwhelming_reserves',
+        perks: ['my_best_friend'],
+        flaws: [],
+        weapons: ['katana', null],
+        accessories: ['yutas_ring', 'hanamis_bud', null],
+        clothingId: 'yutas_set',
+        skillNodes: ['dyn_copy_rika_0', 'dyn_copy_rika_rct'],
+        equippedVows: ['vow_unused_weapons_ct60', 'vow_three_word_chant_ce45'],
+        allocatedStats: { output: 280, reserves: 300, strength: 160, defense: 200, agility: 180, barrier: 180, intelligence: 80 }
+      }
+    },
+    {
+      id: 'gojo',
+      name: 'Gojo',
+      icon: 'assets/icons/clan-gojo.svg',
+      build: {
+        name: 'Gojo Limitless',
+        gradeId: 'special_grade',
+        clanId: 'gojo',
+        pathId: 'sorcerer',
+        techniqueId: 'limitless',
+        specialId: 'six_eyes',
+        perks: [],
+        flaws: [],
+        weapons: [null, null],
+        accessories: ['blindfold', 'jogos_fur_collar', 'hanamis_bud'],
+        clothingId: 'black_gi',
+        skillNodes: ['lim_red', 'lim_blue', 'lim_infinity', 'lim_teleport', 'lim_rct', 'lim_purple'],
+        equippedVows: ['vow_unused_weapons_ct60'],
+        allocatedStats: { output: 300, reserves: 280, strength: 80, defense: 180, agility: 200, barrier: 200, intelligence: 80 }
+      }
+    },
+    {
+      id: 'toji',
+      name: 'Toji',
+      icon: 'assets/icons/cursed-tool.svg',
+      build: {
+        name: 'Toji Heavenly Restriction',
+        gradeId: 'special_grade',
+        clanId: 'zenin',
+        pathId: 'no_cursed_energy',
+        techniqueId: null,
+        specialId: 'soul_perception',
+        perks: ['seven_to_three', 'having_fun_now'],
+        flaws: [],
+        weapons: ['inverted_spear_of_heaven', 'soul_split_katana'],
+        accessories: ['inventory_curse', 'cursed_tool_belt', null],
+        clothingId: 'tojis_set',
+        skillNodes: ['hr_predators_stride', 'hr_tool_master', 'hr_nothing_to_read', 'hr_thick_hide', 'hr_flesh_mends', 'hr_barrier_breaker', 'hr_sorcerer_killer'],
+        equippedVows: [],
+        allocatedStats: { output: 0, reserves: 0, strength: 300, defense: 260, agility: 300, barrier: 0, intelligence: 0 }
+      }
+    },
+    {
+      id: 'naoya',
+      name: 'Naoya',
+      icon: 'assets/icons/clan-zenin.svg',
+      build: {
+        name: 'Naoya Projection Sorcery',
+        gradeId: 'special_grade_1',
+        clanId: 'zenin',
+        pathId: 'sorcerer',
+        techniqueId: 'projection_sorcery',
+        specialId: 'locked_in',
+        perks: ['50_meters_3_sec', 'seven_to_three'],
+        flaws: [],
+        weapons: ['tanto', null],
+        accessories: [null, null, null],
+        clothingId: 'naoyas_set',
+        skillNodes: ['dyn_projection_sorcery_0', 'dyn_projection_sorcery_1', 'str_rush'],
+        equippedVows: [],
+        allocatedStats: { output: 200, reserves: 150, strength: 220, defense: 140, agility: 250, barrier: 100, intelligence: 60 }
+      }
+    },
+    {
+      id: 'maki',
+      name: 'Maki',
+      icon: 'assets/icons/clan-zenin.svg',
+      build: {
+        name: 'Maki Soul Split HR',
+        gradeId: 'special_grade',
+        clanId: 'zenin',
+        pathId: 'no_cursed_energy',
+        techniqueId: null,
+        specialId: 'soul_perception',
+        perks: ['gorilla_build', 'my_best_friend'],
+        flaws: [],
+        weapons: ['soul_split_katana', 'playful_cloud'],
+        accessories: ['rect_glasses', 'cursed_tool_belt', null],
+        clothingId: 'makis_set',
+        skillNodes: ['hr_predators_stride', 'hr_tool_master', 'hr_thick_hide', 'hr_flesh_mends', 'hr_barrier_breaker'],
+        equippedVows: [],
+        allocatedStats: { output: 0, reserves: 0, strength: 300, defense: 280, agility: 280, barrier: 0, intelligence: 0 }
+      }
+    },
+    {
+      id: 'choso',
+      name: 'Choso',
+      icon: 'assets/icons/tech-blood.svg',
+      build: {
+        name: 'Choso Blood Manipulation',
+        gradeId: 'special_grade_1',
+        clanId: 'kamo',
+        pathId: 'sorcerer',
+        techniqueId: 'blood_manipulation',
+        specialId: 'rough_ce',
+        perks: ['gorilla_build', 'late_punch'],
+        flaws: ['old_wounds_reopen'],
+        weapons: [null, null],
+        accessories: ['chosos_vest', null, null],
+        clothingId: 'chosos_set',
+        skillNodes: ['dyn_blood_manipulation_0', 'dyn_blood_manipulation_1', 'def_clean_read'],
+        equippedVows: [],
+        allocatedStats: { output: 240, reserves: 200, strength: 180, defense: 220, agility: 160, barrier: 140, intelligence: 80 }
+      }
     }
   ],
 

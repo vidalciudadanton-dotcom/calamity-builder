@@ -1,20 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <defs>
-    <radialGradient id="ceGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#dc2626" stop-opacity="0.45"/>
-      <stop offset="65%" stop-color="#7c3aed" stop-opacity="0.2"/>
-      <stop offset="100%" stop-color="#09090d" stop-opacity="1"/>
-    </radialGradient>
-    <linearGradient id="bladeGrad" x1="20%" y1="15%" x2="80%" y2="85%">
-      <stop offset="0%" stop-color="#f8fafc"/>
-      <stop offset="50%" stop-color="#f43f5e"/>
-      <stop offset="100%" stop-color="#9333ea"/>
-    </linearGradient>
-  </defs>
-  <rect width="128" height="128" rx="24" fill="#0b0b10"/>
-  <rect x="4" y="4" width="120" height="120" rx="20" fill="url(#ceGlow)" stroke="#ef4444" stroke-opacity="0.55" stroke-width="2.5"/>
-  <circle cx="64" cy="64" r="42" stroke="#a855f7" stroke-width="2" stroke-dasharray="10 6" opacity="0.8"/>
-  <circle cx="64" cy="64" r="30" stroke="#ef4444" stroke-width="2.5" opacity="0.9"/>
-  <path d="M64 22L73 55L106 64L73 73L64 106L55 73L22 64L55 55L64 22Z" fill="url(#bladeGrad)"/>
-  <circle cx="64" cy="64" r="7" fill="#0b0b10" stroke="#fde047" stroke-width="2.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <rect width="32" height="32" fill="#0c0b0c"/>
+  <path d="M1 1h30v30H1V1zm2 2v26h26V3H3z" fill="#ecc278"/>
+  <path d="M8 22h2v-2h2v-2h2v-2h2v-2h2v-2h2v-2h2V8h-2v2h-2v2h-2v2h-2v2h-2v2h-2v2H8v2z" fill="#f6f1e9"/>
+  <path d="M8 16h2v-2h2v-2h2v-2h2V8h-2v2h-2v2h-2v2H8v2z" fill="#f6f1e9"/>
+  <path d="M16 24h2v-2h2v-2h2v-2h2v-2h-2v2h-2v2h-2v2h-2v2z" fill="#f6f1e9"/>
 </svg>

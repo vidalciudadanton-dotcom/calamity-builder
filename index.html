@@ -3,103 +3,142 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#070709">
-  <meta name="description" content="CALAMITY (Roblox — Sushi Deluxe Studios) Shrine Build Maker, Árbol de Habilidades dinámico, Inventario, Binding Vows y calculadora de daño.">
-  <title>CALAMITY — Shrine Build Maker</title>
+  <meta name="theme-color" content="#0c0b0c">
+  <meta name="description" content="CALAMITY Roblox Build Planner — Creador 20 pts, Inventario, Árbol de Habilidades dinámico, Binding Vows y calculadora de daño.">
+  <title>Calamity Roblox — Build Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarpanch:wght@500;700&display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./assets/icons/app-icon.svg">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <header class="shrine-topbar" role="banner">
-    <div class="topbar-row-main">
-      <div class="topbar-brand">
-        <img src="./assets/icons/app-icon.svg" alt="CALAMITY" class="brand-icon" width="32" height="32">
-        <div class="brand-text">
-          <h1>CALAMITY</h1>
-          <span class="brand-sub">EARLY ACCESS · BUILD MAKER</span>
-        </div>
-      </div>
+  <header class="top" role="banner">
+    <a class="brand" href="./" aria-label="Calamity Roblox Build Planner">
+      <img src="./assets/icons/tech-shrine.svg" alt="" class="brand-ico" width="26" height="26">
+      <span>Calamity Roblox</span>
+    </a>
 
-      <nav class="shrine-nav" id="mainViewTabs" role="tablist" aria-label="Menú del Shrine">
-        <button type="button" class="shrine-tab active" role="tab" data-view="creator">Creator</button>
-        <button type="button" class="shrine-tab" role="tab" data-view="inventory">Inventory</button>
-        <button type="button" class="shrine-tab" role="tab" data-view="skilltree">Skill Tree</button>
-        <button type="button" class="shrine-tab" role="tab" data-view="statistics">Statistics</button>
-        <button type="button" class="shrine-tab" role="tab" data-view="vows">Vows</button>
-      </nav>
+    <nav class="topnav" id="mainViewTabs" role="tablist" aria-label="Secciones principales">
+      <button type="button" class="nav-link active" role="tab" data-view="creator">Build</button>
+      <button type="button" class="nav-link" role="tab" data-view="inventory">Inventory</button>
+      <button type="button" class="nav-link" role="tab" data-view="skilltree">Skill Tree</button>
+      <button type="button" class="nav-link" role="tab" data-view="statistics">Stats</button>
+      <button type="button" class="nav-link" role="tab" data-view="vows">Vows</button>
+    </nav>
 
-      <div class="topbar-right-meters">
-        <div class="points-box" id="budgetHeader" aria-live="polite">
-          <div class="points-box-top">
-            <span class="points-kicker">POINTS</span>
-            <span class="points-num" id="budgetCounter">20</span>
-            <span class="points-of" id="budgetOf">LEFT OF 20</span>
-          </div>
-          <div class="points-segments" id="budgetSegments" aria-hidden="true"></div>
-        </div>
-        <div class="cp-box" title="Curse Points gastados en el Árbol de Habilidades">
-          <span class="cp-kicker">CURSE PTS</span>
-          <strong class="cp-val" id="headerCpSpent">0</strong>
-        </div>
-      </div>
-    </div>
-
-    <div class="topbar-row-tools">
-      <div class="tools-left">
-        <input type="text" id="buildNameInput" class="shrine-input-name" placeholder="Nombre de la build..." aria-label="Nombre de la build" maxlength="60">
-        <select id="selectGrade" class="shrine-select-compact" aria-label="Grado"></select>
-        <span class="tool-badge" id="headerVowCount">0 Vows</span>
-        <span class="tool-badge" id="compareStatusBadge" hidden></span>
-      </div>
-      <div class="tools-right">
-        <button type="button" class="shrine-btn shrine-btn-olive" id="btnSaveBuild" title="Guardar build en navegador">Guardar</button>
-        <button type="button" class="shrine-btn" id="btnShareUrl" title="Copiar enlace compartible (#build=...)">Compartir</button>
-        <button type="button" class="shrine-btn" id="btnExportJson" title="Exportar JSON">Exportar</button>
-        <label class="shrine-btn file-btn" title="Importar JSON">
-          Importar
-          <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
-        </label>
-        <button type="button" class="shrine-btn shrine-btn-danger" id="btnResetBuild" title="Reiniciar toda la build a cero">Reiniciar Build</button>
-      </div>
+    <div class="top-ext">
+      <button type="button" class="btn-go" id="btnSaveBuild" title="Guardar build en este navegador">Guardar</button>
+      <button type="button" class="btn-gold" id="btnShareUrl" title="Copiar enlace compartible (#build=...)">Compartir</button>
     </div>
   </header>
+
+  <section class="stage" aria-label="Estado y Presupuesto de la Build">
+    <div class="stage-inner">
+      <div class="hero-grid">
+        <div class="hero-intro">
+          <h1>
+            <span>Calamity Roblox</span>
+            <span class="gold-text">Build Planner</span>
+          </h1>
+          <div class="hero-tools">
+            <input type="text" id="buildNameInput" class="field-input" placeholder="Nombre de la build..." aria-label="Nombre de la build" maxlength="60">
+            <select id="selectGrade" class="field-input" aria-label="Grado"></select>
+            <button type="button" class="btn-ghost" id="btnCopyText" title="Copiar build como texto plano">Copiar texto</button>
+            <button type="button" class="btn-ghost" id="btnExportJson" title="Exportar JSON">Exportar</button>
+            <label class="btn-ghost file-btn" title="Importar JSON">
+              Importar
+              <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
+            </label>
+            <button type="button" class="btn-danger" id="btnResetBuild" title="Reiniciar toda la build a cero">Reiniciar Build</button>
+          </div>
+        </div>
+
+        <div class="bar" id="budgetHeader" aria-live="polite">
+          <div class="bar-top">
+            <div class="bar-readout">
+              <strong id="budgetCounter">0</strong>
+              <span id="budgetOf">left of 20</span>
+            </div>
+            <div class="bar-mini">
+              <span id="headerCpSpent">0 CP</span>
+              <span class="sep">·</span>
+              <span id="headerVowCount">0 Vows</span>
+            </div>
+          </div>
+          <div class="meter" id="budgetSegments" aria-hidden="true"></div>
+          <div class="bar-status" id="budgetStatus">Exact fit. Every point is spent.</div>
+          <div class="fixes" id="quickFixes"></div>
+        </div>
+      </div>
+
+      <div class="presets">
+        <span class="presets-label">Start from</span>
+        <div class="chips" id="presetChips"></div>
+      </div>
+
+      <div class="compare-banner" id="compareStatusBadge" hidden></div>
+    </div>
+  </section>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <!-- MODAL DE CONFIRMACIÓN PARA REINICIAR BUILD -->
-  <dialog id="resetConfirmDialog" class="shrine-dialog" aria-labelledby="resetDialogTitle">
+  <dialog id="resetConfirmDialog" class="dialog-box" aria-labelledby="resetDialogTitle">
     <div class="dialog-inner">
-      <div class="dialog-header">
+      <div class="dialog-head">
         <h2 id="resetDialogTitle">Reiniciar Build</h2>
-        <span class="shrine-tag">CONFIRMACIÓN</span>
+        <span class="tag">Confirmación</span>
       </div>
-      <p class="dialog-text">
-        ¿Confirmas que quieres vaciar por completo la build actual? Todo volverá a cero:
-      </p>
+      <p class="dialog-text">¿Confirmas que quieres vaciar por completo la build actual? Todo quedará en cero:</p>
       <ul class="dialog-list">
-        <li>Clan, Path, Técnica Maldita y Special en <strong>Vacío</strong></li>
+        <li>Clan, Path, Technique y Special en <strong>None</strong></li>
         <li>Perks, Flaws, Armas, Accesorios y Ropa vacíos</li>
-        <li>Árbol de Habilidades y Curse Points en <strong>0</strong></li>
+        <li>Skill Tree y Curse Points en <strong>0</strong></li>
         <li>Todos los Binding Vows y Estados eliminados</li>
-        <li>Los <strong>7 Stats asignados en 0</strong> y daño recalculado a <strong>0</strong></li>
+        <li>Los <strong>7 Stats asignados en 0</strong> y daño en <strong>0.0</strong></li>
         <li><code>localStorage</code> actualizado y hash <code>#build=</code> limpiado</li>
       </ul>
       <div class="dialog-actions">
-        <button type="button" class="shrine-btn" id="btnCancelReset">Cancelar</button>
-        <button type="button" class="shrine-btn shrine-btn-danger" id="btnConfirmReset">Sí, reiniciar todo</button>
+        <button type="button" class="btn-ghost" id="btnCancelReset">Cancelar</button>
+        <button type="button" class="btn-danger" id="btnConfirmReset">Sí, reiniciar todo</button>
       </div>
     </div>
   </dialog>
 
-  <main class="shrine-main" id="viewRoot">
-    <!-- Renderizado dinámico de la vista activa: Creator | Inventory | Skill Tree | Statistics | Vows -->
+  <main class="workspace" id="viewRoot">
+    <!-- Renderizado dinámico: Build | Inventory | Skill Tree | Stats | Vows -->
   </main>
 
-  <footer class="shrine-footer">
-    <span>CALAMITY (Roblox · Sushi Deluxe Studios) · Build Maker estático basado en capturas reales y Trello oficial</span>
+  <footer class="foot">
+    <span>Calamity Roblox Build Planner (PWA Estática) · Estilo e iconos inspirados en calamityroblox.com y Trello oficial</span>
     <span id="swStatus">PWA lista</span>
   </footer>
+
+  <!-- DOCK INFERIOR MÓVIL (< 960px) -->
+  <nav class="dock" id="mobileDock" aria-label="Navegación móvil">
+    <button type="button" class="dock-btn active" data-view="creator">
+      <img src="./assets/icons/clan.svg" alt="" width="22" height="22">
+      <span>Build</span>
+    </button>
+    <button type="button" class="dock-btn" data-view="inventory">
+      <img src="./assets/icons/weapon.svg" alt="" width="22" height="22">
+      <span>Inventory</span>
+    </button>
+    <button type="button" class="dock-btn" data-view="skilltree">
+      <img src="./assets/icons/skill-tree.svg" alt="" width="22" height="22">
+      <span>Tree</span>
+    </button>
+    <button type="button" class="dock-btn" data-view="statistics">
+      <img src="./assets/icons/perk.svg" alt="" width="22" height="22">
+      <span>Stats</span>
+    </button>
+    <button type="button" class="dock-btn" data-view="vows">
+      <img src="./assets/icons/vow.svg" alt="" width="22" height="22">
+      <span>Vows</span>
+    </button>
+  </nav>
 
   <script type="module" src="./js/app.js"></script>
 </body>

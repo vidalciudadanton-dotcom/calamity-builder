@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calamity-builder-v3';
+const CACHE_NAME = 'calamity-builder-v4';
 
 const APP_SHELL = [
   './',
@@ -15,6 +15,16 @@ const APP_SHELL = [
   './assets/icons/cursed-tool.svg',
   './assets/icons/technique.svg',
   './assets/icons/clan.svg',
+  './assets/icons/clan-gojo.svg',
+  './assets/icons/clan-zenin.svg',
+  './assets/icons/clan-kamo.svg',
+  './assets/icons/clan-okkotsu.svg',
+  './assets/icons/clan-itadori.svg',
+  './assets/icons/tech-limitless.svg',
+  './assets/icons/tech-shrine.svg',
+  './assets/icons/tech-tenshadows.svg',
+  './assets/icons/tech-blood.svg',
+  './assets/icons/tech-flames.svg',
   './assets/icons/path.svg',
   './assets/icons/special.svg',
   './assets/icons/accessory.svg',
