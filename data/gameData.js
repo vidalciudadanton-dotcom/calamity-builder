@@ -1068,318 +1068,448 @@ export const GAME_DATA = {
   },
 
   /**
-   * Árbol de Habilidades real de CALAMITY (Shrine -> Skill Tree).
-   * 3 troncos desde START: Curse (Técnica / HR / RCT), Strength (Martial Arts), Defense (Guard Styles / Flow).
-   * Coordenadas en espacio SVG 960 x 620.
+   * Árbol de Habilidades DINÁMICO real de CALAMITY (Shrine -> Skill Tree).
+   * Cambia automáticamente según tu Técnica Maldita o camino Heavenly Restriction,
+   * más las ramas compartidas de Strength / Martial Arts y Defense / Guard Styles.
    */
-  skillTree: {
-    width: 960,
-    height: 620,
-    branches: {
-      core: { id: 'core', label: 'Centro', color: '#f43f5e' },
-      curse: { id: 'curse', label: 'Curse / Técnica / RCT', color: '#c084fc' },
-      hr: { id: 'hr', label: 'Heavenly Restriction', color: '#facc15' },
-      strength: { id: 'strength', label: 'Strength / Martial Arts', color: '#f97316' },
-      defense: { id: 'defense', label: 'Defense / Guard Styles', color: '#38bdf8' }
+  skillTreeBranches: {
+    main: { id: 'main', label: 'Curse / Heavenly Restriction', color: '#ece9e2' },
+    strength: { id: 'strength', label: 'Strength / Martial Arts', color: '#d4af5a' },
+    defense: { id: 'defense', label: 'Defense / Guard Styles', color: '#a6a198' }
+  },
+
+  skillTreesByKey: {
+    // RAMA REAL DE HEAVENLY RESTRICTION (verificada en captura in-game gameplay-skill-tree.webp)
+    heavenly_restriction: {
+      title: 'Heavenly Restriction',
+      nodes: [
+        {
+          id: 'hr_predators_stride',
+          name: "Predator's Stride",
+          x: 270, y: 470, cpCost: 2, reqLevel: 5, reqStat: null, requiresNodes: [],
+          tags: ['CURSE', 'HEAVENLY RESTRICTION', 'PASSIVE'],
+          extensions: ['Chase', 'Sprinter'],
+          pendingConfirm: true,
+          desc: 'Primer nodo izquierdo de Heavenly Restriction. Mejora persecución y movilidad física (coste CP exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'hr_thick_hide',
+          name: 'Thick Hide',
+          x: 610, y: 470, cpCost: 3, reqLevel: 5, reqStat: null, requiresNodes: [],
+          tags: ['CURSE', 'HEAVENLY RESTRICTION', 'PASSIVE'],
+          extensions: ['Stone Skin', 'Unmoved'],
+          pendingConfirm: true,
+          desc: 'Primer nodo derecho de Heavenly Restriction. Reportado ~10% reducción de daño físico (coste CP exacto pendiente).',
+          effects: { hrDrBonus: 0.10 }
+        },
+        {
+          id: 'hr_tool_master',
+          name: 'Tool Master',
+          x: 255, y: 340, cpCost: 4, reqLevel: 10, reqStat: null, requiresNodes: ['hr_predators_stride'],
+          tags: ['CURSE', 'HEAVENLY RESTRICTION', 'PASSIVE'],
+          extensions: ['Spear of Heaven', 'Chains'],
+          pendingConfirm: true,
+          desc: 'Maestría con herramientas malditas. Reportado +20% daño con Cursed Tools (coste CP exacto pendiente).',
+          effects: { cursedToolDmgBonus: 0.20 }
+        },
+        {
+          id: 'hr_flesh_mends',
+          name: 'Flesh Mends',
+          x: 625, y: 340, cpCost: 4, reqLevel: 12, reqStat: null, requiresNodes: ['hr_thick_hide'],
+          tags: ['CURSE', 'HEAVENLY RESTRICTION', 'PASSIVE'],
+          extensions: ['Regeneration', 'Limb Graft'],
+          pendingConfirm: true,
+          desc: 'Recuperación acelerada de cuerpo y extremidades sin Energía Maldita (prerequisito confirmado de Barrier Breaker).',
+          effects: { hasRct: true }
+        },
+        {
+          id: 'hr_nothing_to_read',
+          name: 'Nothing To Read',
+          x: 240, y: 205, cpCost: 4, reqLevel: 16, reqStat: null, requiresNodes: ['hr_tool_master'],
+          tags: ['CURSE', 'HEAVENLY RESTRICTION', 'PASSIVE'],
+          extensions: ["Hunter's Eye", 'Unseen'],
+          pendingConfirm: true,
+          desc: 'Vuelve tu presencia indetectable para Sense y Veils (coste CP exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'hr_barrier_breaker',
+          name: 'Barrier Breaker',
+          x: 640, y: 205, cpCost: 5, reqLevel: 18, reqStat: null, requiresNodes: ['hr_flesh_mends'],
+          tags: ['CURSE', 'HEAVENLY RESTRICTION', 'PASSIVE'],
+          extensions: ['Walk Out', 'Barrier Crash', 'Null Body'],
+          pendingConfirm: false,
+          desc: 'Inside a domain nothing lands on you, and every hit you land on the caster wears their barrier down twice as fast. (Confirmado: Curse Lv 18, Flesh Mends, 5 CP).',
+          effects: { barrierShred2x: true }
+        },
+        {
+          id: 'hr_sorcerer_killer',
+          name: 'Sorcerer Killer',
+          x: 440, y: 95, cpCost: 6, reqLevel: 37, reqStat: null, requiresNodes: ['hr_nothing_to_read', 'hr_barrier_breaker'],
+          tags: ['CURSE', 'HEAVENLY RESTRICTION', 'KEYSTONE'],
+          extensions: ['Execute', 'Zero Mercy'],
+          pendingConfirm: true,
+          desc: 'Nodo cumbre confirmado en Curse Lv 37. Reportado +15% daño físico contra hechiceros (coste CP exacto pendiente).',
+          effects: { vsSorcererBonus: 0.15 }
+        }
+      ]
     },
-    nodes: [
-      {
-        id: 'start',
-        name: 'START',
-        branch: 'core',
-        x: 480,
-        y: 310,
-        cpCost: 0,
-        reqLevel: 1,
-        reqStat: null,
-        requiresNodes: [],
-        pendingConfirm: false,
-        desc: 'Nodo central del Shrine Skill Tree. Desde aquí se ramifican Curse, Strength/Martial Arts y Defense/Guard Styles.',
-        effects: {}
-      },
-      // TRONCO CURSE (Arriba-Izquierda)
-      {
-        id: 'curse_core_1',
-        name: 'Técnica Base (Tier I)',
-        branch: 'curse',
-        x: 340,
-        y: 235,
-        cpCost: 2,
-        reqLevel: 1,
-        reqStat: null,
-        requiresNodes: ['start'],
-        requiresPathTag: 'technique',
-        pendingConfirm: true,
-        desc: 'Desbloqueo inicial de tu Técnica Maldita (ej. Dismantle, Reversal Red, Divine Dogs). Coste exacto pendiente de confirmar.',
-        effects: {}
-      },
-      {
-        id: 'curse_mid_1',
-        name: 'Cleave / Infinity (Mid Tier)',
-        branch: 'curse',
-        x: 215,
-        y: 175,
-        cpCost: 4,
-        reqLevel: 12,
-        reqStat: { stat: 'output', min: 45 },
-        requiresNodes: ['curse_core_1'],
-        requiresPathTag: 'technique',
-        pendingConfirm: true,
-        desc: 'Puertas confirmadas: Cleave (Lv 12 + 45 Output) / Infinity (Lv 14 + 50 Output). Coste CP exacto pendiente.',
-        effects: {}
-      },
-      {
-        id: 'curse_adv_1',
-        name: 'Técnica Avanzada (Lv 18)',
-        branch: 'curse',
-        x: 110,
-        y: 110,
-        cpCost: 5,
-        reqLevel: 18,
-        reqStat: { stat: 'output', min: 70 },
-        requiresNodes: ['curse_mid_1'],
-        requiresPathTag: 'technique',
-        pendingConfirm: false,
-        desc: 'Nodo avanzado documentado en capturas: requiere Curse Lv 18, 70 Output y 5 Curse Points.',
-        effects: {}
-      },
-      {
-        id: 'curse_rct',
-        name: 'Reverse Cursed Technique',
-        branch: 'curse',
-        x: 315,
-        y: 125,
-        cpCost: 5,
-        reqLevel: 15,
-        reqStat: null,
-        requiresNodes: ['curse_core_1'],
-        requiresPathTag: 'cursed_energy',
-        pendingConfirm: true,
-        desc: 'Cura HP y regenera extremidades amputadas sin ir al Bathhouse. Coste CP y nivel exactos pendientes de confirmar.',
-        effects: { hasRct: true }
-      },
-      {
-        id: 'curse_keystone_30',
-        name: 'Curse Keystone (Lv 30)',
-        branch: 'curse',
-        x: 200,
-        y: 65,
-        cpCost: 6,
-        reqLevel: 30,
-        reqStat: null,
-        requiresNodes: ['curse_mid_1', 'curse_rct'],
-        requiresPathTag: 'technique',
-        pendingConfirm: true,
-        desc: 'Keystone de alto impacto desbloqueable en Curse Level 30 (BloxWaypoint). Efecto y coste exacto pendientes.',
-        effects: {}
-      },
-      // RAMA HEAVENLY RESTRICTION (Abajo-Izquierda)
-      {
-        id: 'hr_predators_stride',
-        name: "Predator's Stride",
-        branch: 'hr',
-        x: 345,
-        y: 390,
-        cpCost: 2,
-        reqLevel: 5,
-        reqStat: null,
-        requiresNodes: ['start'],
-        requiresPathTag: 'hr',
-        pendingConfirm: true,
-        desc: 'Primer nodo de la rama exclusiva de Heavenly Restriction. Coste CP y efecto numérico pendientes.',
-        effects: {}
-      },
-      {
-        id: 'hr_tool_master',
-        name: 'Tool Master (+20% Cursed Tools)',
-        branch: 'hr',
-        x: 220,
-        y: 415,
-        cpCost: 4,
-        reqLevel: 10,
-        reqStat: null,
-        requiresNodes: ['hr_predators_stride'],
-        requiresPathTag: 'hr',
-        pendingConfirm: true,
-        desc: 'Reportado en builds HR: +20% daño con Cursed Tools. Coste CP y requisito exacto pendientes de confirmar.',
-        effects: { cursedToolDmgBonus: 0.20 }
-      },
-      {
-        id: 'hr_nothing_to_read',
-        name: 'Nothing To Read',
-        branch: 'hr',
-        x: 290,
-        y: 495,
-        cpCost: 3,
-        reqLevel: 12,
-        reqStat: null,
-        requiresNodes: ['hr_predators_stride'],
-        requiresPathTag: 'hr',
-        pendingConfirm: true,
-        desc: 'Sigilo anti-detección de Heavenly Restriction. Coste y detalles exactos pendientes.',
-        effects: {}
-      },
-      {
-        id: 'hr_thick_hide',
-        name: 'Thick Hide (-10% Daño)',
-        branch: 'hr',
-        x: 170,
-        y: 525,
-        cpCost: 4,
-        reqLevel: 15,
-        reqStat: null,
-        requiresNodes: ['hr_nothing_to_read'],
-        requiresPathTag: 'hr',
-        pendingConfirm: true,
-        desc: 'Resistencia física HR (10% reducción de daño reportada en builds HR). Coste CP exacto pendiente.',
-        effects: { hrDrBonus: 0.10 }
-      },
-      {
-        id: 'hr_barrier_breaker',
-        name: 'Barrier Breaker',
-        branch: 'hr',
-        x: 110,
-        y: 445,
-        cpCost: 5,
-        reqLevel: 18,
-        reqStat: null,
-        requiresNodes: ['hr_tool_master'],
-        requiresPathTag: 'hr',
-        pendingConfirm: false,
-        desc: 'Confirmado (Curse Lv 18, 5 CP): los sure-hits de dominio fallan contra ti y tus golpes destruyen barreras 2x más rápido.',
-        effects: { barrierShred2x: true }
-      },
-      {
-        id: 'hr_sorcerer_killer',
-        name: 'Sorcerer Killer (+15% vs Hechiceros)',
-        branch: 'hr',
-        x: 75,
-        y: 345,
-        cpCost: 6,
-        reqLevel: 37,
-        reqStat: null,
-        requiresNodes: ['hr_barrier_breaker'],
-        requiresPathTag: 'hr',
-        pendingConfirm: true,
-        desc: 'Nivel confirmado: Curse Lv 37. Reportado +15% daño físico contra hechiceros. Coste CP exacto pendiente.',
-        effects: { vsSorcererBonus: 0.15 }
-      },
-      // TRONCO STRENGTH / MARTIAL ARTS (Arriba-Derecha)
-      {
-        id: 'str_rush',
-        name: 'Rush / High Kick Rush',
-        branch: 'strength',
-        x: 620,
-        y: 235,
-        cpCost: 2,
-        reqLevel: 2,
-        reqStat: null,
-        requiresNodes: ['start'],
-        pendingConfirm: true,
-        desc: 'Arte marcial básica (≤3 CP confirmado en guías de votos). Requisito de Strength pendiente.',
-        effects: {}
-      },
-      {
-        id: 'str_triple_kick',
-        name: 'Triple Kick / Upkick',
-        branch: 'strength',
-        x: 745,
-        y: 185,
-        cpCost: 3,
-        reqLevel: 6,
-        reqStat: null,
-        requiresNodes: ['str_rush'],
-        pendingConfirm: true,
-        desc: 'Combo de patadas marciales (≤3 CP confirmado). Daño exacto pendiente.',
-        effects: {}
-      },
-      {
-        id: 'str_bullet_barrage',
-        name: 'Bullet Barrage / Flurry',
-        branch: 'strength',
-        x: 700,
-        y: 105,
-        cpCost: 3,
-        reqLevel: 10,
-        reqStat: null,
-        requiresNodes: ['str_rush'],
-        pendingConfirm: true,
-        desc: 'Ráfaga de golpes rápidos (≤3 CP confirmado). Requisitos exactos pendientes.',
-        effects: {}
-      },
-      {
-        id: 'str_divergent_fist',
-        name: 'Divergent Fist',
-        branch: 'strength',
-        x: 855,
-        y: 125,
-        cpCost: 5,
-        reqLevel: 18,
-        reqStat: null,
-        requiresNodes: ['str_triple_kick', 'str_bullet_barrage'],
-        requiresPathTag: 'cursed_energy',
-        pendingConfirm: true,
-        desc: 'Impacto doble de energía maldita en la rama Strength/Martial Arts. Coste y multiplicador pendientes.',
-        effects: {}
-      },
-      // TRONCO DEFENSE / GUARD STYLES & FLOW (Abajo-Derecha)
-      {
-        id: 'def_clean_read',
-        name: 'Clean Read',
-        branch: 'defense',
-        x: 620,
-        y: 385,
-        cpCost: 2,
-        reqLevel: 2,
-        reqStat: null,
-        requiresNodes: ['start'],
-        pendingConfirm: true,
-        desc: 'Entrada a Guard Styles & Flow. Coste CP y efecto numérico pendientes.',
-        effects: {}
-      },
-      {
-        id: 'def_iron_guard',
-        name: 'Iron Guard / Counter Kick',
-        branch: 'defense',
-        x: 745,
-        y: 420,
-        cpCost: 3,
-        reqLevel: 8,
-        reqStat: null,
-        requiresNodes: ['def_clean_read'],
-        pendingConfirm: true,
-        desc: 'Estilo defensivo y contraataque tras bloqueo. Coste y valores exactos pendientes.',
-        effects: {}
-      },
-      {
-        id: 'def_perfect_read',
-        name: 'Perfect Read (+40% Parry Window)',
-        branch: 'defense',
-        x: 690,
-        y: 505,
-        cpCost: 4,
-        reqLevel: 14,
-        reqStat: null,
-        requiresNodes: ['def_clean_read'],
-        pendingConfirm: true,
-        desc: 'Pasiva Flow reportada: ventana de parry +40% más larga. Coste CP exacto pendiente.',
-        effects: { parryWindowBonus: 0.40 }
-      },
-      {
-        id: 'def_unbroken',
-        name: 'Unbroken / Ghost Step',
-        branch: 'defense',
-        x: 855,
-        y: 485,
-        cpCost: 5,
-        reqLevel: 24,
-        reqStat: null,
-        requiresNodes: ['def_iron_guard', 'def_perfect_read'],
-        pendingConfirm: true,
-        desc: 'Nodos avanzados de supervivencia y evasión. Coste y cifras exactas pendientes.',
-        effects: {}
-      }
-    ]
+
+    // LIMITLESS (Trello oficial)
+    limitless: {
+      title: 'Limitless',
+      nodes: [
+        {
+          id: 'lim_red',
+          name: 'Reversal Red',
+          x: 260, y: 465, cpCost: 3, reqLevel: 4, reqStat: { stat: 'output', min: 20 }, requiresNodes: [],
+          tags: ['CURSE', 'LIMITLESS', 'MOVE'],
+          extensions: ['Point Blank', 'Homing Red', 'Repulsion', 'Incantation (+80%)', 'Max Output: Red'],
+          pendingConfirm: true,
+          desc: 'Orbe de fuerza repulsiva que escala con Output. Incantation añade +80% daño y atraviesa guardia (coste CP exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'lim_blue',
+          name: 'Lapse Blue',
+          x: 620, y: 465, cpCost: 3, reqLevel: 4, reqStat: { stat: 'output', min: 20 }, requiresNodes: [],
+          tags: ['CURSE', 'LIMITLESS', 'MOVE'],
+          extensions: ['Anchor', 'Pair', 'Crush Point', 'Blue on the Fist', 'Max Output: Blue'],
+          pendingConfirm: true,
+          desc: 'Atracción invisible que desequilibra y junta hasta 3 objetivos. Escala con Output (coste CP exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'lim_infinity',
+          name: 'Infinity',
+          x: 245, y: 325, cpCost: 4, reqLevel: 14, reqStat: { stat: 'output', min: 50 }, requiresNodes: ['lim_red'],
+          tags: ['CURSE', 'LIMITLESS', 'DEFENSIVE'],
+          extensions: ['Maximum Output: Infinity Barrier (14 studs)'],
+          pendingConfirm: false,
+          desc: 'Puerta confirmada: Curse Lv 14 + 50 Output. Reduce daño recibido en ~33% consumiendo CE; Max Output detiene golpes y proyectiles.',
+          effects: {}
+        },
+        {
+          id: 'lim_teleport',
+          name: 'Teleport',
+          x: 635, y: 325, cpCost: 4, reqLevel: 14, reqStat: { stat: 'output', min: 50 }, requiresNodes: ['lim_blue'],
+          tags: ['CURSE', 'LIMITLESS', 'MOBILITY'],
+          extensions: ['Double Fold', 'Fold Behind', 'Long Fold', 'Fold Guard', 'Max: 3 Charges'],
+          pendingConfirm: false,
+          desc: 'Puerta confirmada: Curse Lv 14 + 50 Output. Teletransporte instantáneo escalado por Output.',
+          effects: {}
+        },
+        {
+          id: 'lim_rct',
+          name: 'Reverse Cursed Technique',
+          x: 440, y: 365, cpCost: 5, reqLevel: 15, reqStat: { stat: 'output', min: 55 }, requiresNodes: ['lim_red', 'lim_blue'],
+          tags: ['CURSE', 'RECOVERY', 'PASSIVE'],
+          extensions: ['Limb Regrowth'],
+          pendingConfirm: true,
+          desc: 'Permite curar HP y regenerar extremidades en combate (coste CP exacto pendiente).',
+          effects: { hasRct: true }
+        },
+        {
+          id: 'lim_purple',
+          name: 'Hollow Purple',
+          x: 440, y: 205, cpCost: 6, reqLevel: 24, reqStat: { stat: 'output', min: 100 }, requiresNodes: ['lim_infinity', 'lim_teleport'],
+          tags: ['CURSE', 'LIMITLESS', 'ULTIMATE'],
+          extensions: ['Quick Draw', 'Steady Hands', 'Omnidirectional', 'Erasure', '200% Purple (Vow)'],
+          pendingConfirm: true,
+          desc: 'Combina Red y Blue en masa imaginaria. Requiere Zone llena (coste CP y nivel exactos pendientes).',
+          effects: {}
+        },
+        {
+          id: 'lim_void',
+          name: 'Unlimited Void (0.2s)',
+          x: 440, y: 90, cpCost: 8, reqLevel: 30, reqStat: { stat: 'output', min: 150 }, requiresNodes: ['lim_purple'],
+          tags: ['CURSE', 'LIMITLESS', 'DOMAIN'],
+          extensions: ['0.2s Domain Feint (Passive)'],
+          pendingConfirm: true,
+          desc: 'Expansión de Dominio de Limitless. Finta de 0.2s congela en 40 studs (coste CP exacto pendiente).',
+          effects: {}
+        }
+      ]
+    },
+
+    // SHRINE (Trello oficial)
+    shrine: {
+      title: 'Shrine',
+      nodes: [
+        {
+          id: 'shr_dismantle',
+          name: 'Dismantle',
+          x: 260, y: 465, cpCost: 2, reqLevel: 2, reqStat: null, requiresNodes: [],
+          tags: ['CURSE', 'SHRINE', 'MOVE'],
+          extensions: ['Barrage (4 slashes)', 'Unseen', 'Open Wound (Bleed)', 'Sever', 'Cut Through', 'Max Output'],
+          pendingConfirm: true,
+          desc: 'Corte volador escalado con Output. Cut Through ignora bloqueos y parries (coste CP exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'shr_cleave',
+          name: 'Cleave',
+          x: 620, y: 465, cpCost: 4, reqLevel: 12, reqStat: { stat: 'output', min: 45 }, requiresNodes: ['shr_dismantle'],
+          tags: ['CURSE', 'SHRINE', 'MOVE'],
+          extensions: ['Long Blitz', 'Return', 'Spiderweb', 'Ruin', 'Cleaving Fist', 'Max Output (-5% MaxHP)'],
+          pendingConfirm: false,
+          desc: 'Puerta confirmada: Curse Lv 12 + 45 Output. Dash invulnerable con múltiples cortes y guard break.',
+          effects: {}
+        },
+        {
+          id: 'shr_web',
+          name: 'Web Dismantle',
+          x: 245, y: 315, cpCost: 4, reqLevel: 16, reqStat: { stat: 'output', min: 65 }, requiresNodes: ['shr_dismantle'],
+          tags: ['CURSE', 'SHRINE', 'MOVE'],
+          extensions: ['Split Strands', 'Wide Weave', 'Cage', 'Snare', 'Lingering Web'],
+          pendingConfirm: true,
+          desc: 'Red de cortes cruzados (hasta 4 impactos por objetivo). Coste CP exacto pendiente.',
+          effects: {}
+        },
+        {
+          id: 'shr_rct',
+          name: 'Reverse Cursed Technique',
+          x: 635, y: 315, cpCost: 5, reqLevel: 15, reqStat: null, requiresNodes: ['shr_cleave'],
+          tags: ['CURSE', 'RECOVERY', 'PASSIVE'],
+          extensions: ['Limb Regrowth'],
+          pendingConfirm: true,
+          desc: 'Curación con energía inversa integrada en la progresión de Shrine (coste CP exacto pendiente).',
+          effects: { hasRct: true }
+        },
+        {
+          id: 'shr_fuga',
+          name: 'Fuga (Furnace)',
+          x: 310, y: 185, cpCost: 6, reqLevel: 24, reqStat: { stat: 'output', min: 100 }, requiresNodes: ['shr_web'],
+          tags: ['CURSE', 'SHRINE', 'ULTIMATE'],
+          extensions: ['Quick Loose', 'Swift Arrow', 'Firestorm (Anti-heal)', 'Implosion', 'Open (Domain)'],
+          pendingConfirm: true,
+          desc: 'Flecha de fuego explosiva. Requiere Zone llena; dentro de Malevolent Shrine cubre todo el dominio.',
+          effects: {}
+        },
+        {
+          id: 'shr_wcs',
+          name: 'World-Cutting Slash',
+          x: 570, y: 185, cpCost: 6, reqLevel: 28, reqStat: { stat: 'output', min: 120 }, requiresNodes: ['shr_cleave', 'shr_rct'],
+          tags: ['CURSE', 'SHRINE', 'VOW / ULTIMATE'],
+          extensions: ['Max Output (Sin cántico, 2x alcance)'],
+          pendingConfirm: true,
+          desc: 'Corte espacial hasta 250 studs. Ignora bloqueos, parries, barreras e Infinity.',
+          effects: {}
+        },
+        {
+          id: 'shr_domain',
+          name: 'Malevolent Shrine',
+          x: 440, y: 85, cpCost: 8, reqLevel: 30, reqStat: { stat: 'output', min: 150 }, requiresNodes: ['shr_fuga', 'shr_wcs'],
+          tags: ['CURSE', 'SHRINE', 'DOMAIN'],
+          extensions: ['Open Barrier', 'Closed Barrier'],
+          pendingConfirm: true,
+          desc: 'Expansión de Dominio con o sin barrera (coste CP exacto pendiente).',
+          effects: {}
+        }
+      ]
+    },
+
+    // TEN SHADOWS (Trello oficial)
+    ten_shadows: {
+      title: 'Ten Shadows',
+      nodes: [
+        {
+          id: 'ts_dogs',
+          name: 'Divine Dogs',
+          x: 265, y: 470, cpCost: 2, reqLevel: 2, reqStat: null, requiresNodes: [],
+          tags: ['CURSE', 'TEN SHADOWS', 'SHIKIGAMI'],
+          extensions: ['Full Summoning', 'Tracker', 'Shadow Bite (Bleed)', 'Flank'],
+          pendingConfirm: true,
+          desc: 'Invoca perro blanco y negro desde las sombras (coste CP exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'ts_toad',
+          name: 'Toad',
+          x: 615, y: 470, cpCost: 2, reqLevel: 4, reqStat: null, requiresNodes: [],
+          tags: ['CURSE', 'TEN SHADOWS', 'SHIKIGAMI'],
+          extensions: ['Full Summoning (Shoulder Guard)'],
+          pendingConfirm: true,
+          desc: 'Atrae enemigos con su lengua hacia ti (coste CP exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'ts_nue',
+          name: 'Nue',
+          x: 230, y: 345, cpCost: 3, reqLevel: 8, reqStat: null, requiresNodes: ['ts_dogs'],
+          tags: ['CURSE', 'TEN SHADOWS', 'SHIKIGAMI'],
+          extensions: ['Full Summoning', 'Flight (B)', 'Max Output: Chain Lightning'],
+          pendingConfirm: true,
+          desc: 'Ave eléctrica que aturde y permite volar fuera de combate (coste CP exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'ts_serpent',
+          name: 'Great Serpent',
+          x: 440, y: 365, cpCost: 4, reqLevel: 12, reqStat: null, requiresNodes: ['ts_dogs', 'ts_toad'],
+          tags: ['CURSE', 'TEN SHADOWS', 'RITUAL'],
+          extensions: ['Constrictor', 'Burrower', 'Swallow', 'Venom Fangs', 'Max (+30% bite)'],
+          pendingConfirm: true,
+          desc: 'Requiere ritual de doma. Emerge bajo el enemigo y aplica veneno con mejora.',
+          effects: {}
+        },
+        {
+          id: 'ts_deer',
+          name: 'Round Deer',
+          x: 650, y: 345, cpCost: 4, reqLevel: 14, reqStat: null, requiresNodes: ['ts_toad'],
+          tags: ['CURSE', 'TEN SHADOWS', 'RECOVERY'],
+          extensions: ['Full Summoning (Heal 6s / Cancel CT 12s)', 'Max Output (+50% heal)'],
+          pendingConfirm: true,
+          desc: 'Requiere ritual. Cura 25% HP, limpia estados y cancela técnicas.',
+          effects: { hasRct: true }
+        },
+        {
+          id: 'ts_ox',
+          name: 'Piercing Ox',
+          x: 265, y: 215, cpCost: 5, reqLevel: 18, reqStat: null, requiresNodes: ['ts_nue', 'ts_serpent'],
+          tags: ['CURSE', 'TEN SHADOWS', 'RITUAL'],
+          extensions: ['Full Summoning', 'Max Output (Rompe muros)'],
+          pendingConfirm: true,
+          desc: 'Requiere ritual. Embestida que gana daño con la distancia.',
+          effects: {}
+        },
+        {
+          id: 'ts_elephant',
+          name: 'Max Elephant + Flood',
+          x: 615, y: 215, cpCost: 5, reqLevel: 20, reqStat: null, requiresNodes: ['ts_serpent', 'ts_deer'],
+          tags: ['CURSE', 'TEN SHADOWS', 'RITUAL'],
+          extensions: ['Big Splash (Soaked)', 'Aftershock', 'Shadow Pool (0 CE 8s)', 'Flood Beam'],
+          pendingConfirm: true,
+          desc: 'Requiere ritual. Aplica Soaked y desbloquea chorro de agua Flood.',
+          effects: {}
+        },
+        {
+          id: 'ts_mahoraga',
+          name: 'Mahoraga',
+          x: 440, y: 95, cpCost: 8, reqLevel: 30, reqStat: null, requiresNodes: ['ts_ox', 'ts_elephant'],
+          tags: ['CURSE', 'TEN SHADOWS', 'KEYSTONE'],
+          extensions: ['Adaptation Wheel'],
+          pendingConfirm: true,
+          desc: 'Shikigami supremo de Ten Shadows (requiere ritual de doma; coste exacto pendiente).',
+          effects: {}
+        }
+      ]
+    },
+
+    // TRONCO COMPARTIDO: STRENGTH / MARTIAL ARTS
+    strength_trunk: {
+      title: 'Strength / Martial Arts',
+      nodes: [
+        {
+          id: 'str_rush',
+          name: 'Rush / High Kick Rush',
+          x: 440, y: 470, cpCost: 2, reqLevel: 2, reqStat: null, requiresNodes: [],
+          tags: ['STRENGTH', 'MARTIAL ARTS', 'MOVE'],
+          extensions: ['Combo Extension'],
+          pendingConfirm: true,
+          desc: 'Entrada de Artes Marciales (≤3 CP confirmado). Requisitos exactos pendientes.',
+          effects: {}
+        },
+        {
+          id: 'str_hook',
+          name: 'Hook Shot / Upkick',
+          x: 270, y: 345, cpCost: 3, reqLevel: 5, reqStat: null, requiresNodes: ['str_rush'],
+          tags: ['STRENGTH', 'MARTIAL ARTS', 'MOVE'],
+          extensions: ['Launch Follow-up'],
+          pendingConfirm: true,
+          desc: 'Golpes lanzadores cuerpo a cuerpo (coste exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'str_triple_kick',
+          name: 'Triple Kick / Axe Kick',
+          x: 610, y: 345, cpCost: 3, reqLevel: 6, reqStat: null, requiresNodes: ['str_rush'],
+          tags: ['STRENGTH', 'MARTIAL ARTS', 'MOVE'],
+          extensions: ['Slam Finisher'],
+          pendingConfirm: true,
+          desc: 'Combo de patadas (Triple Kick ≤3 CP confirmado).',
+          effects: {}
+        },
+        {
+          id: 'str_bullet_barrage',
+          name: 'Bullet Barrage / Flurry',
+          x: 270, y: 215, cpCost: 3, reqLevel: 10, reqStat: null, requiresNodes: ['str_hook'],
+          tags: ['STRENGTH', 'MARTIAL ARTS', 'MOVE'],
+          extensions: ['Drop Kick'],
+          pendingConfirm: true,
+          desc: 'Ráfaga rápida de golpes (Bullet Barrage ≤3 CP confirmado).',
+          effects: {}
+        },
+        {
+          id: 'str_divergent_fist',
+          name: 'Divergent Fist',
+          x: 440, y: 110, cpCost: 5, reqLevel: 18, reqStat: null, requiresNodes: ['str_bullet_barrage', 'str_triple_kick'],
+          tags: ['STRENGTH', 'CURSED ENERGY', 'KEYSTONE'],
+          extensions: ['Delayed Impact'],
+          pendingConfirm: true,
+          desc: 'Impacto doble de Energía Maldita tras golpe físico (requiere CE; coste exacto pendiente).',
+          effects: {}
+        }
+      ]
+    },
+
+    // TRONCO COMPARTIDO: DEFENSE / GUARD STYLES & FLOW
+    defense_trunk: {
+      title: 'Defense / Guard Styles',
+      nodes: [
+        {
+          id: 'def_clean_read',
+          name: 'Clean Read',
+          x: 440, y: 470, cpCost: 2, reqLevel: 2, reqStat: null, requiresNodes: [],
+          tags: ['DEFENSE', 'GUARD STYLE', 'PASSIVE'],
+          extensions: ['Guard Focus'],
+          pendingConfirm: true,
+          desc: 'Nodo base de Guard Styles & Flow (coste CP exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'def_iron_guard',
+          name: 'Iron Guard',
+          x: 270, y: 340, cpCost: 3, reqLevel: 8, reqStat: null, requiresNodes: ['def_clean_read'],
+          tags: ['DEFENSE', 'GUARD STYLE', 'PASSIVE'],
+          extensions: ['Counter Kick'],
+          pendingConfirm: true,
+          desc: 'Refuerza la guardia y habilita contraataque (coste y cifras pendientes).',
+          effects: {}
+        },
+        {
+          id: 'def_perfect_read',
+          name: 'Perfect Read',
+          x: 610, y: 340, cpCost: 4, reqLevel: 12, reqStat: null, requiresNodes: ['def_clean_read'],
+          tags: ['DEFENSE', 'FLOW', 'PASSIVE'],
+          extensions: ['Kip-Up'],
+          pendingConfirm: true,
+          desc: 'Pasiva Flow reportada: ventana de parry +40% más larga (coste CP exacto pendiente).',
+          effects: { parryWindowBonus: 0.40 }
+        },
+        {
+          id: 'def_ghost_step',
+          name: 'Ghost Step',
+          x: 270, y: 205, cpCost: 4, reqLevel: 16, reqStat: null, requiresNodes: ['def_iron_guard'],
+          tags: ['DEFENSE', 'MOBILITY', 'PASSIVE'],
+          extensions: ['Evasive Step'],
+          pendingConfirm: true,
+          desc: 'Mejora evasión y posicionamiento defensivo (coste exacto pendiente).',
+          effects: {}
+        },
+        {
+          id: 'def_unbroken',
+          name: 'Unbroken',
+          x: 440, y: 105, cpCost: 5, reqLevel: 24, reqStat: null, requiresNodes: ['def_ghost_step', 'def_perfect_read'],
+          tags: ['DEFENSE', 'GUARD STYLE', 'KEYSTONE'],
+          extensions: ['Posture Recovery'],
+          pendingConfirm: true,
+          desc: 'Nodo cumbre defensivo de Guard Styles (coste y valores exactos pendientes).',
+          effects: {}
+        }
+      ]
+    }
   },
 
   statusEffects: [
@@ -1410,3 +1540,149 @@ export const GAME_DATA = {
     stackingMode: 'additive'        // 'additive' | 'multiplicative' (pendiente de confirmar)
   }
 };
+
+/**
+ * Construye dinámicamente el Árbol de Habilidades real para la build dada.
+ * - Si el Path es Heavenly Restriction (no_cursed_energy / barely_any_ce): usa el árbol real HR.
+ * - Si la Técnica tiene árbol verificado (limitless, shrine, ten_shadows): usa ese árbol.
+ * - Para las otras 9 técnicas: genera el árbol desde sus `moves` reales + RCT + Keystone Lv 30.
+ * - Si no hay Técnica ni HR: deja la rama principal vacía (con las ramas compartidas disponibles).
+ */
+export function getSkillTreeForBuild(build) {
+  const pathId = build?.pathId || null;
+  const techId = build?.techniqueId || null;
+  const isHr = pathId === 'no_cursed_energy' || pathId === 'barely_any_ce';
+
+  let mainTree;
+  if (isHr) {
+    mainTree = {
+      key: 'heavenly_restriction',
+      title: GAME_DATA.skillTreesByKey.heavenly_restriction.title,
+      nodes: GAME_DATA.skillTreesByKey.heavenly_restriction.nodes.map((n) => ({ ...n, branch: 'main' })),
+      emptyReason: null
+    };
+  } else if (techId && GAME_DATA.skillTreesByKey[techId]) {
+    mainTree = {
+      key: techId,
+      title: GAME_DATA.skillTreesByKey[techId].title,
+      nodes: GAME_DATA.skillTreesByKey[techId].nodes.map((n) => ({ ...n, branch: 'main' })),
+      emptyReason: null
+    };
+  } else if (techId && techId !== 'none') {
+    const tech = GAME_DATA.techniques.find((t) => t.id === techId);
+    if (tech) {
+      const moves = Array.isArray(tech.moves) ? tech.moves : [];
+      const nodes = [];
+      const count = Math.max(1, moves.length);
+      const yStart = 470;
+      const yStep = count > 1 ? Math.round(250 / Math.max(1, Math.ceil(count / 2))) : 0;
+
+      moves.forEach((moveName, idx) => {
+        const isLeft = idx % 2 === 0;
+        const row = Math.floor(idx / 2);
+        const x = moves.length === 1 ? 440 : isLeft ? 270 : 610;
+        const y = Math.max(195, yStart - row * yStep);
+        const prevIds = idx === 0 ? [] : idx === 1 ? [`dyn_${tech.id}_0`] : [`dyn_${tech.id}_${idx - 2}`];
+        nodes.push({
+          id: `dyn_${tech.id}_${idx}`,
+          name: moveName,
+          branch: 'main',
+          x,
+          y,
+          cpCost: Math.min(6, 2 + Math.floor(idx / 2)),
+          reqLevel: 2 + idx * 4,
+          reqStat: idx >= 1 ? { stat: 'output', min: 20 + idx * 15 } : null,
+          requiresNodes: prevIds,
+          tags: ['CURSE', tech.name.toUpperCase(), 'MOVE'],
+          extensions: ['Tier I Upgrade', 'Tier II Upgrade'],
+          pendingConfirm: true,
+          desc: `Movimiento real de ${tech.name}. Coste exacto en Curse Points y puerta de nivel/Output pendientes de confirmar.`,
+          effects: {}
+        });
+      });
+
+      const rctPrereq = nodes.length ? [nodes[0].id] : [];
+      nodes.push({
+        id: `dyn_${tech.id}_rct`,
+        name: 'Reverse Cursed Technique',
+        branch: 'main',
+        x: 440,
+        y: 340,
+        cpCost: 5,
+        reqLevel: 15,
+        reqStat: { stat: 'output', min: 50 },
+        requiresNodes: rctPrereq,
+        tags: ['CURSE', 'RECOVERY', 'PASSIVE'],
+        extensions: ['Limb Regrowth'],
+        pendingConfirm: true,
+        desc: 'Cura HP y regenera extremidades en combate (coste CP y nivel exactos pendientes de confirmar).',
+        effects: { hasRct: true }
+      });
+
+      const lastMoveIds = nodes
+        .filter((n) => !n.id.endsWith('_rct'))
+        .slice(-2)
+        .map((n) => n.id);
+      nodes.push({
+        id: `dyn_${tech.id}_keystone`,
+        name: `${tech.name} Keystone (Lv 30)`,
+        branch: 'main',
+        x: 440,
+        y: 95,
+        cpCost: 6,
+        reqLevel: 30,
+        reqStat: { stat: 'output', min: 120 },
+        requiresNodes: [...new Set([...lastMoveIds, `dyn_${tech.id}_rct`])],
+        tags: ['CURSE', tech.name.toUpperCase(), 'KEYSTONE'],
+        extensions: ['Maximum Output'],
+        pendingConfirm: true,
+        desc: `Keystone de alto impacto en Curse Level 30 para ${tech.name} (coste y efecto exactos pendientes de confirmar).`,
+        effects: {}
+      });
+
+      mainTree = {
+        key: tech.id,
+        title: tech.name,
+        nodes,
+        emptyReason: null
+      };
+    } else {
+      mainTree = {
+        key: 'empty',
+        title: 'Curse / Heavenly Restriction',
+        nodes: [],
+        emptyReason: 'Selecciona una Técnica Maldita o un Path de Heavenly Restriction en Creator para ver su árbol.'
+      };
+    }
+  } else {
+    mainTree = {
+      key: 'empty',
+      title: 'Curse / Heavenly Restriction',
+      nodes: [],
+      emptyReason: 'Selecciona una Técnica Maldita o un Path de Heavenly Restriction en Creator para desbloquear tu árbol principal.'
+    };
+  }
+
+  const strength = {
+    key: 'strength_trunk',
+    title: GAME_DATA.skillTreesByKey.strength_trunk.title,
+    nodes: GAME_DATA.skillTreesByKey.strength_trunk.nodes.map((n) => ({ ...n, branch: 'strength' })),
+    emptyReason: null
+  };
+
+  const defense = {
+    key: 'defense_trunk',
+    title: GAME_DATA.skillTreesByKey.defense_trunk.title,
+    nodes: GAME_DATA.skillTreesByKey.defense_trunk.nodes.map((n) => ({ ...n, branch: 'defense' })),
+    emptyReason: null
+  };
+
+  return {
+    width: 880,
+    height: 570,
+    main: mainTree,
+    strength,
+    defense,
+    allNodes: [...mainTree.nodes, ...strength.nodes, ...defense.nodes]
+  };
+}

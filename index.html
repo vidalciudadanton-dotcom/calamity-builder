@@ -3,57 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#07070a">
-  <meta name="description" content="Build Maker interactivo, Árbol de Habilidades, Binding Vows y calculadora de daño verificada para CALAMITY (Roblox — Sushi Deluxe Studios).">
-  <title>CALAMITY Build Maker — Roblox Shrine &amp; Skill Tree</title>
+  <meta name="theme-color" content="#070709">
+  <meta name="description" content="CALAMITY (Roblox — Sushi Deluxe Studios) Shrine Build Maker, Árbol de Habilidades dinámico, Inventario, Binding Vows y calculadora de daño.">
+  <title>CALAMITY — Shrine Build Maker</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./assets/icons/app-icon.svg">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <header class="topbar" role="banner">
-    <div class="topbar-brand">
-      <img src="./assets/icons/app-icon.svg" alt="CALAMITY" class="brand-icon" width="40" height="40">
-      <div>
-        <div class="brand-title-row">
-          <h1>CALAMITY <span class="brand-accent">SHRINE BUILDER</span></h1>
-          <span class="badge-ea">Roblox · EA Dic 2026</span>
+  <header class="shrine-topbar" role="banner">
+    <div class="topbar-row-main">
+      <div class="topbar-brand">
+        <img src="./assets/icons/app-icon.svg" alt="CALAMITY" class="brand-icon" width="32" height="32">
+        <div class="brand-text">
+          <h1>CALAMITY</h1>
+          <span class="brand-sub">EARLY ACCESS · BUILD MAKER</span>
         </div>
-        <p class="brand-sub">Sushi Deluxe Studios · Creador 20 pts, Árbol de Habilidades y Binding Vows</p>
+      </div>
+
+      <nav class="shrine-nav" id="mainViewTabs" role="tablist" aria-label="Menú del Shrine">
+        <button type="button" class="shrine-tab active" role="tab" data-view="creator">Creator</button>
+        <button type="button" class="shrine-tab" role="tab" data-view="inventory">Inventory</button>
+        <button type="button" class="shrine-tab" role="tab" data-view="skilltree">Skill Tree</button>
+        <button type="button" class="shrine-tab" role="tab" data-view="statistics">Statistics</button>
+        <button type="button" class="shrine-tab" role="tab" data-view="vows">Vows</button>
+      </nav>
+
+      <div class="topbar-right-meters">
+        <div class="points-box" id="budgetHeader" aria-live="polite">
+          <div class="points-box-top">
+            <span class="points-kicker">POINTS</span>
+            <span class="points-num" id="budgetCounter">20</span>
+            <span class="points-of" id="budgetOf">LEFT OF 20</span>
+          </div>
+          <div class="points-segments" id="budgetSegments" aria-hidden="true"></div>
+        </div>
+        <div class="cp-box" title="Curse Points gastados en el Árbol de Habilidades">
+          <span class="cp-kicker">CURSE PTS</span>
+          <strong class="cp-val" id="headerCpSpent">0</strong>
+        </div>
       </div>
     </div>
 
-    <div class="topbar-meters">
-      <div class="topbar-budget" id="budgetHeader" aria-live="polite">
-        <div class="budget-main">
-          <span class="budget-label">POINTS</span>
-          <span class="budget-value" id="budgetCounter">20 LEFT OF 20</span>
-        </div>
-        <div class="budget-sub" id="budgetSub">0 gastados · +0 Flaws</div>
+    <div class="topbar-row-tools">
+      <div class="tools-left">
+        <input type="text" id="buildNameInput" class="shrine-input-name" placeholder="Nombre de la build..." aria-label="Nombre de la build" maxlength="60">
+        <select id="selectGrade" class="shrine-select-compact" aria-label="Grado"></select>
+        <span class="tool-badge" id="headerVowCount">0 Vows</span>
+        <span class="tool-badge" id="compareStatusBadge" hidden></span>
       </div>
-
-      <div class="topbar-mini-stats">
-        <div class="mini-meter" title="Curse Points gastados en el Árbol de Habilidades">
-          <span class="mini-meter-label">SKILL TREE</span>
-          <strong id="headerCpSpent">0 CP</strong>
-        </div>
-        <div class="mini-meter" title="Binding Vows equipados">
-          <span class="mini-meter-label">VOWS</span>
-          <strong id="headerVowCount">0 activos</strong>
-        </div>
+      <div class="tools-right">
+        <button type="button" class="shrine-btn shrine-btn-olive" id="btnSaveBuild" title="Guardar build en navegador">Guardar</button>
+        <button type="button" class="shrine-btn" id="btnShareUrl" title="Copiar enlace compartible (#build=...)">Compartir</button>
+        <button type="button" class="shrine-btn" id="btnExportJson" title="Exportar JSON">Exportar</button>
+        <label class="shrine-btn file-btn" title="Importar JSON">
+          Importar
+          <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
+        </label>
+        <button type="button" class="shrine-btn shrine-btn-danger" id="btnResetBuild" title="Reiniciar toda la build a cero">Reiniciar Build</button>
       </div>
-    </div>
-
-    <div class="topbar-actions">
-      <input type="text" id="buildNameInput" class="input-name" placeholder="Nombre de tu build..." aria-label="Nombre de la build" maxlength="60">
-      <button type="button" class="btn btn-primary" id="btnSaveBuild" title="Guardar en este navegador">Guardar</button>
-      <button type="button" class="btn btn-secondary" id="btnShareUrl" title="Copiar enlace compartible (#build=...)">Compartir</button>
-      <button type="button" class="btn btn-ghost" id="btnExportJson" title="Exportar build como JSON">Exportar</button>
-      <label class="btn btn-ghost file-btn" title="Importar archivo JSON">
-        Importar
-        <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
-      </label>
-      <button type="button" class="btn btn-danger" id="btnResetBuild" title="Limpiar toda la build con confirmación">Reiniciar Build</button>
     </div>
   </header>
 
@@ -64,175 +72,32 @@
     <div class="dialog-inner">
       <div class="dialog-header">
         <h2 id="resetDialogTitle">Reiniciar Build</h2>
-        <span class="panel-tag">CONFIRMACIÓN</span>
+        <span class="shrine-tag">CONFIRMACIÓN</span>
       </div>
       <p class="dialog-text">
-        ¿Seguro que quieres limpiar la build actual? Se restablecerán a cero:
+        ¿Confirmas que quieres vaciar por completo la build actual? Todo volverá a cero:
       </p>
       <ul class="dialog-list">
-        <li>Clan, Path, Técnica Maldita, Special, Perks y Flaws</li>
-        <li>Armas, Accesorios y Set de Ropa</li>
-        <li>Todos los nodos y Curse Points del Árbol de Habilidades</li>
-        <li>Todos los Binding Vows, Estados y Stats asignados</li>
-        <li>Se actualizará <code>localStorage</code> y se limpiará el enlace <code>#build=</code></li>
+        <li>Clan, Path, Técnica Maldita y Special en <strong>Vacío</strong></li>
+        <li>Perks, Flaws, Armas, Accesorios y Ropa vacíos</li>
+        <li>Árbol de Habilidades y Curse Points en <strong>0</strong></li>
+        <li>Todos los Binding Vows y Estados eliminados</li>
+        <li>Los <strong>7 Stats asignados en 0</strong> y daño recalculado a <strong>0</strong></li>
+        <li><code>localStorage</code> actualizado y hash <code>#build=</code> limpiado</li>
       </ul>
       <div class="dialog-actions">
-        <button type="button" class="btn btn-ghost" id="btnCancelReset">Cancelar</button>
-        <button type="button" class="btn btn-danger" id="btnConfirmReset">Sí, reiniciar build</button>
+        <button type="button" class="shrine-btn" id="btnCancelReset">Cancelar</button>
+        <button type="button" class="shrine-btn shrine-btn-danger" id="btnConfirmReset">Sí, reiniciar todo</button>
       </div>
     </div>
   </dialog>
 
-  <main class="workspace">
-    <!-- COLUMNA IZQUIERDA: EQUIPO Y SLOTS INTERACTIVOS -->
-    <section class="panel panel-loadout" aria-label="Equipo y Slots del Personaje">
-      <div class="panel-header">
-        <h2>Personaje · Inventario</h2>
-        <span class="panel-tag">CREATOR + BODY</span>
-      </div>
-
-      <div class="quick-selectors">
-        <label class="field">
-          <span>Life Mode</span>
-          <select id="selectLifeMode"></select>
-        </label>
-        <label class="field">
-          <span>Grado (Stat Cap &amp; HP)</span>
-          <select id="selectGrade"></select>
-        </label>
-      </div>
-
-      <div id="validationsBox" class="validations-box" aria-live="polite"></div>
-
-      <div class="slot-group">
-        <div class="slot-group-title">Núcleo del Personaje (Clic para elegir)</div>
-        <div class="slots-grid-2" id="coreSlots"></div>
-      </div>
-
-      <div id="sukunaFingersBox" class="inline-slider-box" hidden>
-        <div class="inline-slider-head">
-          <span>Dedos de Sukuna (Shrine +1.5%/dedo)</span>
-          <strong id="sukunaFingersVal">20 / 20 (+30%)</strong>
-        </div>
-        <input type="range" id="rangeSukunaFingers" min="0" max="20" step="1" value="20">
-      </div>
-
-      <div class="slot-group">
-        <div class="slot-group-head">
-          <span class="slot-group-title">Armas y Cursed Tools</span>
-          <span class="slot-meta" id="weaponCapacityMeta">2 slots activos</span>
-        </div>
-        <div class="slots-grid-2" id="weaponSlots"></div>
-      </div>
-
-      <div class="slot-group">
-        <div class="slot-group-head">
-          <span class="slot-group-title">Accesorios y Ropa (Body Slots)</span>
-          <label class="vanity-toggle" title="Toggle visual del inventario de CALAMITY">
-            <input type="checkbox" id="toggleVanity">
-            <span>Vanity</span>
-          </label>
-        </div>
-        <div class="slots-grid-2" id="gearSlots"></div>
-      </div>
-
-      <div class="slot-group">
-        <div class="slot-group-head">
-          <span class="slot-group-title">Perks, Flaws &amp; Vows Activos</span>
-          <button type="button" class="btn-link" data-jump-tab="vows">Vows</button>
-        </div>
-        <div id="activeTraitsChips" class="chips-wrap"></div>
-      </div>
-
-      <div class="slot-group saved-group">
-        <div class="slot-group-head">
-          <span class="slot-group-title">Builds Guardadas &amp; Comparador</span>
-          <span class="slot-meta" id="compareStatusBadge">Sin comparar</span>
-        </div>
-        <div id="savedBuildsList" class="saved-list"></div>
-      </div>
-    </section>
-
-    <!-- COLUMNA CENTRAL: SHRINE TABS (CATÁLOGO, SKILL TREE, VOWS) -->
-    <section class="panel panel-catalog" aria-label="Shrine y Catálogo de CALAMITY">
-      <nav class="tabs-bar" id="catalogTabs" role="tablist" aria-label="Secciones del Shrine">
-        <button type="button" class="tab-btn active" role="tab" data-tab="clans">Clanes</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="paths">Paths</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="techniques">Técnicas</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="specials">Specials</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="perks">Perks / Flaws</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="weapons">Armas</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="accessories">Accesorios</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="clothing">Ropa</button>
-        <button type="button" class="tab-btn tab-featured" role="tab" data-tab="skilltree">Árbol (Skill Tree)</button>
-        <button type="button" class="tab-btn tab-featured" role="tab" data-tab="vows">Binding Vows</button>
-      </nav>
-
-      <div class="catalog-toolbar" id="catalogToolbar">
-        <div class="search-wrap">
-          <input type="search" id="catalogSearch" placeholder="Buscar por nombre, efecto o fuente..." aria-label="Buscar en catálogo">
-        </div>
-        <div class="rarity-filters" id="rarityFilters" role="group" aria-label="Filtrar por rareza"></div>
-      </div>
-
-      <div id="activeSlotBanner" class="active-slot-banner" hidden></div>
-
-      <div id="catalogContent" class="catalog-content"></div>
-    </section>
-
-    <!-- COLUMNA DERECHA: SHRINE STATS, COMBATE Y DESGLOSE DE FÓRMULA -->
-    <section class="panel panel-stats" aria-label="Estadísticas y Cálculo de Daño">
-      <div class="panel-header">
-        <h2>Shrine · Estadísticas</h2>
-        <span class="panel-tag" id="compareIndicator">TIEMPO REAL</span>
-      </div>
-
-      <div class="kpi-grid" id="combatKpis"></div>
-
-      <div class="stats-section">
-        <div class="slot-group-head">
-          <span class="slot-group-title">Atributos (Base + Clan/Path + Equipo)</span>
-          <button type="button" class="btn-link" id="btnMaxStats">Max al Grado</button>
-        </div>
-        <div id="statBarsList" class="stat-bars-list"></div>
-      </div>
-
-      <details class="audit-panel" open>
-        <summary class="audit-summary">
-          <span>Cómo se calcula el daño (Auditoría paso a paso)</span>
-          <span class="audit-badge">Transparencia total</span>
-        </summary>
-        <div class="audit-body">
-          <div class="audit-notice">
-            <span class="pill-confirmed">Confirmado</span> = Trello oficial / pruebas EA.
-            <span class="pill-pending">Pendiente</span> = parámetro editable no publicado por el estudio.
-          </div>
-
-          <div id="vowAuditStrip" class="vow-audit-strip"></div>
-
-          <div class="audit-toggles" id="combatToggles"></div>
-
-          <div class="audit-block">
-            <h3>Daño Físico / Arma</h3>
-            <div id="breakdownPhysical" class="breakdown-list"></div>
-          </div>
-
-          <div class="audit-block">
-            <h3>Daño de Técnica Maldita</h3>
-            <div id="breakdownTechnique" class="breakdown-list"></div>
-          </div>
-
-          <details class="formula-settings">
-            <summary>Ajustar constantes pendientes de confirmar</summary>
-            <div class="formula-grid" id="formulaInputs"></div>
-          </details>
-        </div>
-      </details>
-    </section>
+  <main class="shrine-main" id="viewRoot">
+    <!-- Renderizado dinámico de la vista activa: Creator | Inventory | Skill Tree | Statistics | Vows -->
   </main>
 
-  <footer class="footer">
-    <span>CALAMITY Shrine Build Maker (PWA) · Datos verificados en <code>data/gameData.js</code> · Notas en <code>DATA_NOTES.md</code></span>
+  <footer class="shrine-footer">
+    <span>CALAMITY (Roblox · Sushi Deluxe Studios) · Build Maker estático basado en capturas reales y Trello oficial</span>
     <span id="swStatus">PWA lista</span>
   </footer>
 

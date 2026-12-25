@@ -1,16 +1,16 @@
-import { GAME_DATA } from '../data/gameData.js';
+import { GAME_DATA, getSkillTreeForBuild } from '../data/gameData.js';
 
-const byId = (list, id) => list.find((item) => item.id === id) || null;
+const byId = (list, id) => (id ? list.find((item) => item.id === id) || null : null);
 
 export function createEmptyBuild() {
   return {
-    name: 'Nueva Build',
+    name: '',
     lifeMode: 'infinite',
     gradeId: 'grade_4',
-    clanId: 'no_lineage',
-    pathId: 'sorcerer',
-    techniqueId: 'none',
-    specialId: 'none',
+    clanId: null,
+    pathId: null,
+    techniqueId: null,
+    specialId: null,
     sukunaFingers: 0,
     perks: [],
     flaws: [],
@@ -18,7 +18,7 @@ export function createEmptyBuild() {
     accessories: [null, null, null],
     clothingId: null,
     vanityMode: false,
-    skillNodes: ['start'],
+    skillNodes: [],
     equippedVows: [],
     allocatedStats: {
       output: 0,
@@ -64,7 +64,7 @@ export function createDefaultBuild() {
     accessories: ['jogos_fur_collar', 'hanamis_bud', null],
     clothingId: 'jogos_set',
     vanityMode: false,
-    skillNodes: ['start', 'curse_core_1', 'curse_mid_1', 'curse_rct', 'def_clean_read', 'def_perfect_read'],
+    skillNodes: ['lim_red', 'lim_blue', 'lim_infinity', 'lim_rct', 'def_clean_read', 'def_perfect_read'],
     equippedVows: ['vow_unused_weapons_ct60', 'vow_three_word_chant_ce45'],
     allocatedStats: {
       output: 300,
@@ -107,12 +107,22 @@ export function calculateBuild(rawBuild) {
   const build = {
     ...defaults,
     ...rawBuild,
-    skillNodes: Array.isArray(rawBuild?.skillNodes)
-      ? [...new Set(['start', ...rawBuild.skillNodes])]
-      : ['start'],
-    equippedVows: Array.isArray(rawBuild?.equippedVows)
-      ? [...new Set(rawBuild.equippedVows)]
-      : [],
+    clanId: rawBuild?.clanId || null,
+    pathId: rawBuild?.pathId || null,
+    techniqueId: rawBuild?.techniqueId || null,
+    specialId: rawBuild?.specialId || null,
+    clothingId: rawBuild?.clothingId || null,
+    weapons: Array.isArray(rawBuild?.weapons)
+      ? [rawBuild.weapons[0] || null, rawBuild.weapons[1] || null]
+      : [null, null],
+    accessories: Array.isArray(rawBuild?.accessories)
+      ? [rawBuild.accessories[0] || null, rawBuild.accessories[1] || null, rawBuild.accessories[2] || null]
+      : [null, null, null],
+    perks: Array.isArray(rawBuild?.perks) ? [...new Set(rawBuild.perks)] : [],
+    flaws: Array.isArray(rawBuild?.flaws) ? [...new Set(rawBuild.flaws)] : [],
+    skillNodes: Array.isArray(rawBuild?.skillNodes) ? [...new Set(rawBuild.skillNodes)] : [],
+    equippedVows: Array.isArray(rawBuild?.equippedVows) ? [...new Set(rawBuild.equippedVows)] : [],
+    activeStatuses: Array.isArray(rawBuild?.activeStatuses) ? [...new Set(rawBuild.activeStatuses)] : [],
     allocatedStats: { ...defaults.allocatedStats, ...(rawBuild?.allocatedStats || {}) },
     vows: { ...defaults.vows, ...(rawBuild?.vows || {}) },
     toggles: { ...defaults.toggles, ...(rawBuild?.toggles || {}) },
@@ -120,43 +130,59 @@ export function calculateBuild(rawBuild) {
   };
 
   const grade = byId(GAME_DATA.grades, build.gradeId) || GAME_DATA.grades[0];
-  const clan = byId(GAME_DATA.clans, build.clanId) || GAME_DATA.clans[0];
-  const path = byId(GAME_DATA.paths, build.pathId) || GAME_DATA.paths[0];
-  const technique = byId(GAME_DATA.techniques, build.techniqueId) || GAME_DATA.techniques[0];
-  const special = byId(GAME_DATA.specials, build.specialId) || GAME_DATA.specials[0];
-  const isPD = build.lifeMode === 'permadeath';
-  const specialMods = (special.modifiers && (isPD ? special.modifiers.permadeath : special.modifiers.infinite)) || {};
+  const clan = byId(GAME_DATA.clans, build.clanId);
+  const path = byId(GAME_DATA.paths, build.pathId);
+  const technique = byId(GAME_DATA.techniques, build.techniqueId);
+  const special = byId(GAME_DATA.specials, build.specialId);
 
-  const selectedPerks = (build.perks || []).map((id) => byId(GAME_DATA.perks, id)).filter(Boolean);
-  const selectedFlaws = (build.flaws || []).map((id) => byId(GAME_DATA.flaws, id)).filter(Boolean);
-  const equippedWeapons = (build.weapons || [null, null]).map((id) => (id ? byId(GAME_DATA.weapons, id) : null));
+  const isPD = build.lifeMode === 'permadeath';
+  const specialMods = (special?.modifiers && (isPD ? special.modifiers.permadeath : special.modifiers.infinite)) || {};
+
+  const hasCursedEnergy = path ? path.hasCursedEnergy : true;
+  const allowsTechnique = path ? path.allowsTechnique : true;
+  const allowsBlackFlash = path ? path.allowsBlackFlash : true;
+  const hasRealTechnique = Boolean(technique && technique.id !== 'none');
+
+  const selectedPerks = build.perks.map((id) => byId(GAME_DATA.perks, id)).filter(Boolean);
+  const selectedFlaws = build.flaws.map((id) => byId(GAME_DATA.flaws, id)).filter(Boolean);
+  const equippedWeapons = build.weapons.map((id) => byId(GAME_DATA.weapons, id));
   const primaryWeapon = equippedWeapons.find(Boolean) || null;
-  const equippedAccessories = (build.accessories || [null, null, null]).map((id) => (id ? byId(GAME_DATA.accessories, id) : null));
-  const clothing = build.clothingId ? byId(GAME_DATA.clothingSets, build.clothingId) : null;
-  const activeStatuses = (build.activeStatuses || []).map((id) => byId(GAME_DATA.statusEffects, id)).filter(Boolean);
+  const equippedAccessories = build.accessories.map((id) => byId(GAME_DATA.accessories, id));
+  const clothing = byId(GAME_DATA.clothingSets, build.clothingId);
+  const activeStatuses = build.activeStatuses.map((id) => byId(GAME_DATA.statusEffects, id)).filter(Boolean);
+
+  // Árbol dinámico según Técnica o Path Heavenly Restriction
+  const skillTree = getSkillTreeForBuild(build);
   const activeSkillNodes = build.skillNodes
-    .map((id) => byId(GAME_DATA.skillTree.nodes, id))
+    .map((id) => skillTree.allNodes.find((n) => n.id === id) || null)
     .filter(Boolean);
+
   const activeVows = build.equippedVows
     .map((id) => byId(GAME_DATA.bindingVows.catalog, id))
     .filter(Boolean);
 
   // 1. Validaciones y Restricciones reales del juego
   const validations = [];
-  if (special.locksClan && clan.id !== special.locksClan) {
+  if (special?.locksClan && clan && clan.id !== special.locksClan) {
     const reqClan = byId(GAME_DATA.clans, special.locksClan);
     validations.push({
       level: 'error',
       text: `${special.name} bloquea tu clan a ${reqClan ? reqClan.name : special.locksClan}.`
     });
+  } else if (special?.locksClan && !clan) {
+    const reqClan = byId(GAME_DATA.clans, special.locksClan);
+    validations.push({
+      level: 'warning',
+      text: `${special.name} requiere elegir el clan ${reqClan ? reqClan.name : special.locksClan}.`
+    });
   }
-  if (special.blocksPaths && special.blocksPaths.includes(path.id)) {
+  if (special?.blocksPaths && path && special.blocksPaths.includes(path.id)) {
     validations.push({
       level: 'error',
       text: `${special.name} no es compatible con el Path "${path.name}".`
     });
   }
-  if (!path.allowsTechnique && technique.id !== 'none') {
+  if (path && !path.allowsTechnique && hasRealTechnique) {
     validations.push({
       level: 'error',
       text: `El Path "${path.name}" no permite equipar una Técnica Maldita.`
@@ -164,10 +190,10 @@ export function calculateBuild(rawBuild) {
   }
 
   for (const perk of selectedPerks) {
-    if (perk.requires === 'cursed_energy' && !path.hasCursedEnergy) {
+    if (perk.requires === 'cursed_energy' && !hasCursedEnergy) {
       validations.push({ level: 'error', text: `Perk "${perk.name}" requiere Energía Maldita.` });
     }
-    if (perk.requires === 'technique' && technique.id === 'none') {
+    if (perk.requires === 'technique' && !hasRealTechnique) {
       validations.push({ level: 'error', text: `Perk "${perk.name}" requiere tener una Técnica Maldita.` });
     }
     for (const conflictId of perk.conflicts) {
@@ -179,25 +205,25 @@ export function calculateBuild(rawBuild) {
   }
 
   for (const flaw of selectedFlaws) {
-    if (flaw.requires === 'cursed_energy' && !path.hasCursedEnergy) {
+    if (flaw.requires === 'cursed_energy' && !hasCursedEnergy) {
       validations.push({ level: 'warning', text: `Flaw "${flaw.name}" requiere Energía Maldita.` });
     }
-    if (flaw.requires === 'technique' && technique.id === 'none') {
+    if (flaw.requires === 'technique' && !hasRealTechnique) {
       validations.push({ level: 'warning', text: `Flaw "${flaw.name}" requiere una Técnica Maldita.` });
     }
   }
 
   // 2. Presupuesto de puntos (20 base + hasta 10 por Flaws = 30 máx)
   const discountsApplied = [];
-  const clanCost = clan.cost;
-  let pathCost = path.cost;
-  if (clan.discounts?.paths?.[path.id]) {
+  const clanCost = clan ? clan.cost : 0;
+  let pathCost = path ? path.cost : 0;
+  if (path && clan?.discounts?.paths?.[path.id]) {
     const d = clan.discounts.paths[path.id];
     pathCost = Math.max(0, pathCost - d);
     discountsApplied.push(`${clan.name}: -${d} pts en ${path.name}`);
   }
-  let techCost = technique.cost;
-  if (clan.discounts?.techniques?.[technique.id]) {
+  let techCost = technique ? technique.cost : 0;
+  if (technique && clan?.discounts?.techniques?.[technique.id]) {
     const d = clan.discounts.techniques[technique.id];
     techCost = Math.max(0, techCost - d);
     discountsApplied.push(`${clan.name}: -${d} pts en ${technique.name}`);
@@ -238,18 +264,18 @@ export function calculateBuild(rawBuild) {
 
   for (const st of GAME_DATA.stats) {
     let cap = grade.statCap;
-    if (path.capMultiplierStats && path.capMultiplierStats[st.id]) {
+    if (path?.capMultiplierStats && path.capMultiplierStats[st.id]) {
       cap = Math.round(grade.statCap * path.capMultiplierStats[st.id]);
     }
-    if (path.statCapsOverride && typeof path.statCapsOverride[st.id] === 'number') {
+    if (path?.statCapsOverride && typeof path.statCapsOverride[st.id] === 'number') {
       cap = path.statCapsOverride[st.id];
     }
 
-    const minBase = (path.minBaseStats && path.minBaseStats[st.id]) || 0;
+    const minBase = (path?.minBaseStats && path.minBaseStats[st.id]) || 0;
     const rawAlloc = Number(build.allocatedStats[st.id] ?? 0);
     const allocated = Math.max(minBase, Math.min(cap, Number.isFinite(rawAlloc) ? rawAlloc : 0));
-    const clanMod = (clan.stats && clan.stats[st.id]) || 0;
-    const pathMod = (path.stats && path.stats[st.id]) || 0;
+    const clanMod = (clan?.stats && clan.stats[st.id]) || 0;
+    const pathMod = (path?.stats && path.stats[st.id]) || 0;
     const gearMod = gearStatTotals[st.id] || 0;
     const total = Math.max(0, allocated + clanMod + pathMod + gearMod);
 
@@ -269,7 +295,7 @@ export function calculateBuild(rawBuild) {
     };
   }
 
-  // 4. Árbol de Habilidades (Skill Tree)
+  // 4. Árbol de Habilidades Dinámico (Skill Tree)
   let cursePointsSpent = 0;
   let skillToolBonus = 0;
   let skillDrBonus = 0;
@@ -278,18 +304,8 @@ export function calculateBuild(rawBuild) {
   let hasRct = false;
   let barrierShred2x = false;
 
-  const isHrPath = path.id === 'no_cursed_energy' || path.id === 'barely_any_ce';
   for (const node of activeSkillNodes) {
     cursePointsSpent += node.cpCost || 0;
-    if (node.requiresPathTag === 'hr' && !isHrPath) {
-      validations.push({ level: 'warning', text: `Nodo "${node.name}" pertenece a la rama Heavenly Restriction.` });
-    }
-    if (node.requiresPathTag === 'technique' && (technique.id === 'none' || !path.allowsTechnique)) {
-      validations.push({ level: 'warning', text: `Nodo "${node.name}" requiere una Técnica Maldita activa.` });
-    }
-    if (node.requiresPathTag === 'cursed_energy' && !path.hasCursedEnergy) {
-      validations.push({ level: 'warning', text: `Nodo "${node.name}" requiere Energía Maldita.` });
-    }
     if (node.reqStat && stats[node.reqStat.stat] && stats[node.reqStat.stat].total < node.reqStat.min) {
       validations.push({
         level: 'warning',
@@ -355,10 +371,10 @@ export function calculateBuild(rawBuild) {
   const maxHp = Math.max(20, Math.round(baseHp * (1 + gorillaBonus) * (1 - Math.min(0.75, vowHpPenalty))));
 
   let ceMult = 1;
-  if (!path.hasCursedEnergy) {
+  if (!hasCursedEnergy) {
     ceMult = 0;
   } else {
-    if (path.ceMultiplier) ceMult *= path.ceMultiplier;
+    if (path?.ceMultiplier) ceMult *= path.ceMultiplier;
     if (specialMods.ceBonus) ceMult *= (1 + specialMods.ceBonus);
     if (vowCeBonus > 0) ceMult *= (1 + vowCeBonus);
     if (vowCePenalty > 0) ceMult *= Math.max(0.1, 1 - vowCePenalty);
@@ -372,7 +388,7 @@ export function calculateBuild(rawBuild) {
   let incomingMult = 1 - ownDefenseMitigation;
   incomingMult *= (1 - vowDr);
   if (skillDrBonus > 0) incomingMult *= (1 - skillDrBonus);
-  if (build.toggles.infinityActive && technique.id === 'limitless') {
+  if (build.toggles.infinityActive && technique?.id === 'limitless') {
     incomingMult *= (1 - 0.33);
   }
 
@@ -389,8 +405,22 @@ export function calculateBuild(rawBuild) {
 
   // 7. Motor de Daño (Físico/Arma y Técnica Maldita)
   const f = build.formula;
-  const weaponHasConfirmedDmg = primaryWeapon && primaryWeapon.cardStats && typeof primaryWeapon.cardStats.damage === 'number';
-  const baseWeaponDmg = weaponHasConfirmedDmg ? primaryWeapon.cardStats.damage : Number(f.baseWeaponDmgFallback || 35);
+  const hasAnyPhysSetup = Boolean(
+    primaryWeapon ||
+    stats.strength.total > 0 ||
+    vowPhysDmg > 0 ||
+    activeSkillNodes.some((n) => n.branch === 'strength') ||
+    selectedPerks.some((p) => p.modifiers.physAvgDmgBonus) ||
+    Boolean(specialMods.physDmgBonus) ||
+    (path && (path.cursedToolBonus > 0 || path.vsSorcererBonus > 0))
+  );
+
+  const weaponHasConfirmedDmg = Boolean(primaryWeapon?.cardStats && typeof primaryWeapon.cardStats.damage === 'number');
+  const baseWeaponDmg = !hasAnyPhysSetup
+    ? 0
+    : weaponHasConfirmedDmg
+      ? primaryWeapon.cardStats.damage
+      : Number(f.baseWeaponDmgFallback || 35);
   const baseTechDmg = Number(f.baseTechniqueMoveDmg || 40);
 
   const strScale = 1 + stats.strength.total * Number(f.strengthScalingPerPoint || 0.005);
@@ -399,19 +429,19 @@ export function calculateBuild(rawBuild) {
   const physBonuses = [];
   const physNotes = [];
   if (primaryWeapon?.isCursedTool) {
-    if (path.id === 'barely_any_ce' && path.cursedToolBonus > 0) {
+    if (path?.id === 'barely_any_ce' && path.cursedToolBonus > 0) {
       physBonuses.push(path.cursedToolBonus);
       physNotes.push({ label: `${path.name} (Cursed Tool)`, val: path.cursedToolBonus, confirmed: true });
     }
     if (skillToolBonus > 0) {
       physBonuses.push(skillToolBonus);
       physNotes.push({ label: 'Skill Tree: Tool Master', val: skillToolBonus, confirmed: false });
-    } else if (path.id === 'no_cursed_energy' && path.cursedToolBonus > 0) {
+    } else if (path?.id === 'no_cursed_energy' && path.cursedToolBonus > 0) {
       physBonuses.push(path.cursedToolBonus);
       physNotes.push({ label: 'No CE (bono base Cursed Tool)', val: path.cursedToolBonus, confirmed: false });
     }
   }
-  if (build.toggles.vsSorcerer && (skillVsSorcererBonus > 0 || path.vsSorcererBonus > 0)) {
+  if (build.toggles.vsSorcerer && (skillVsSorcererBonus > 0 || (path && path.vsSorcererBonus > 0))) {
     const val = skillVsSorcererBonus > 0 ? skillVsSorcererBonus : path.vsSorcererBonus;
     physBonuses.push(val);
     physNotes.push({ label: 'Skill Tree: Sorcerer Killer (vs Hechicero)', val, confirmed: false });
@@ -429,9 +459,9 @@ export function calculateBuild(rawBuild) {
   const ctNotes = [];
   if (vowCtDmg > 0) {
     ctBonuses.push(vowCtDmg);
-    ctNotes.push({ label: `Binding Vows (CT, tope 75%)`, val: vowCtDmg, confirmed: true });
+    ctNotes.push({ label: 'Binding Vows (CT, tope 75%)', val: vowCtDmg, confirmed: true });
   }
-  if (special.id === 'sukunas_vessel' && technique.id === 'shrine') {
+  if (special?.id === 'sukunas_vessel' && technique?.id === 'shrine') {
     const fingers = Math.max(0, Math.min(20, Number(build.sukunaFingers || 0)));
     const vesselBonus = fingers * 0.015;
     if (vesselBonus > 0) {
@@ -502,17 +532,17 @@ export function calculateBuild(rawBuild) {
   const targetMitigationTech = targetDef / (targetDef + defK);
 
   const sparkless = selectedFlaws.some((fl) => fl.id === 'sparkless');
-  const blackFlashAllowed = path.allowsBlackFlash && !sparkless;
+  const blackFlashAllowed = allowsBlackFlash && !sparkless;
   const baseBfChance = Number(f.blackFlashBaseChance || 0.05);
   const sparksMult = specialMods.blackFlashBoost ? 2.0 : 1.0;
   const bfChance = blackFlashAllowed ? Math.min(0.65, baseBfChance * vowBfFreq * sparksMult) : 0;
   const bfMult = Number(f.blackFlashMultiplier || 2.0);
 
-  const physicalNormal = baseWeaponDmg * strScale * physMult * (1 - targetMitigation);
-  const physicalBlackFlash = blackFlashAllowed ? physicalNormal * bfMult : physicalNormal;
-  const physicalAvg = physicalNormal * (1 - bfChance) + physicalBlackFlash * bfChance;
+  const physicalNormal = hasAnyPhysSetup ? baseWeaponDmg * strScale * physMult * (1 - targetMitigation) : 0;
+  const physicalBlackFlash = hasAnyPhysSetup && blackFlashAllowed ? physicalNormal * bfMult : physicalNormal;
+  const physicalAvg = hasAnyPhysSetup ? physicalNormal * (1 - bfChance) + physicalBlackFlash * bfChance : 0;
 
-  const hasTech = path.allowsTechnique && technique.id !== 'none';
+  const hasTech = allowsTechnique && hasRealTechnique;
   const techniqueNormal = hasTech ? baseTechDmg * outScale * ctMult * (1 - targetMitigationTech) : 0;
   const techniqueBlackFlash = hasTech && blackFlashAllowed ? techniqueNormal * bfMult : techniqueNormal;
   const techniqueAvg = hasTech ? techniqueNormal * (1 - bfChance) + techniqueBlackFlash * bfChance : 0;
@@ -525,47 +555,57 @@ export function calculateBuild(rawBuild) {
   if (vowSelfBleedPct > 0) vowPenaltySummary.push(`Sangrado ${vowSelfBleedPct}% HP/s`);
 
   const breakdown = {
-    physical: [
-      {
-        step: 1,
-        label: primaryWeapon ? `Daño base (${primaryWeapon.name})` : 'Daño base físico (sin arma)',
-        formula: weaponHasConfirmedDmg ? `${baseWeaponDmg.toFixed(1)} (carta confirmada)` : `${baseWeaponDmg.toFixed(1)} (fallback editable)`,
-        value: baseWeaponDmg.toFixed(1),
-        confirmed: Boolean(weaponHasConfirmedDmg)
-      },
-      {
-        step: 2,
-        label: `Escalado de Strength (${stats.strength.total} STR)`,
-        formula: `1 + (${stats.strength.total} × ${(f.strengthScalingPerPoint * 100).toFixed(2)}%)`,
-        value: `×${strScale.toFixed(3)}`,
-        confirmed: false
-      },
-      {
-        step: 3,
-        label: `Modificadores (${f.stackingMode === 'additive' ? 'Aditivos' : 'Multiplicativos'})`,
-        formula: [...physNotes, ...sharedNotes].length
-          ? [...physNotes, ...sharedNotes].map((n) => `${n.label}: ${n.val >= 0 ? '+' : ''}${(n.val * 100).toFixed(1)}%`).join(' | ')
-          : 'Sin bonos activos',
-        value: `×${physMult.toFixed(3)}`,
-        confirmed: true
-      },
-      {
-        step: 4,
-        label: soulPerceptionBypass ? 'Penetración Soul Split Katana + Soul Perception' : `Mitigación del objetivo (${targetDef} DEF)`,
-        formula: soulPerceptionBypass ? 'Ignora mitigación de defensa (0% reducción)' : `1 - (${targetDef} / (${targetDef} + ${defK}))`,
-        value: `×${(1 - targetMitigation).toFixed(3)}`,
-        confirmed: soulPerceptionBypass
-      },
-      {
-        step: 5,
-        label: 'Black Flash (crítico esperado)',
-        formula: blackFlashAllowed
-          ? `${(bfChance * 100).toFixed(1)}% prob. (Vows ${vowBfFreq.toFixed(1)}x) × ${bfMult.toFixed(2)}x daño`
-          : 'Deshabilitado (No CE o Flaw Sparkless)',
-        value: `${physicalAvg.toFixed(1)} DMG prom.`,
-        confirmed: !blackFlashAllowed
-      }
-    ],
+    physical: hasAnyPhysSetup
+      ? [
+          {
+            step: 1,
+            label: primaryWeapon ? `Daño base (${primaryWeapon.name})` : 'Daño base físico (sin arma)',
+            formula: weaponHasConfirmedDmg ? `${baseWeaponDmg.toFixed(1)} (carta confirmada)` : `${baseWeaponDmg.toFixed(1)} (fallback editable)`,
+            value: baseWeaponDmg.toFixed(1),
+            confirmed: weaponHasConfirmedDmg
+          },
+          {
+            step: 2,
+            label: `Escalado de Strength (${stats.strength.total} STR)`,
+            formula: `1 + (${stats.strength.total} × ${(f.strengthScalingPerPoint * 100).toFixed(2)}%)`,
+            value: `×${strScale.toFixed(3)}`,
+            confirmed: false
+          },
+          {
+            step: 3,
+            label: `Modificadores (${f.stackingMode === 'additive' ? 'Aditivos' : 'Multiplicativos'})`,
+            formula: [...physNotes, ...sharedNotes].length
+              ? [...physNotes, ...sharedNotes].map((n) => `${n.label}: ${n.val >= 0 ? '+' : ''}${(n.val * 100).toFixed(1)}%`).join(' | ')
+              : 'Sin bonos activos',
+            value: `×${physMult.toFixed(3)}`,
+            confirmed: true
+          },
+          {
+            step: 4,
+            label: soulPerceptionBypass ? 'Penetración Soul Split Katana + Soul Perception' : `Mitigación del objetivo (${targetDef} DEF)`,
+            formula: soulPerceptionBypass ? 'Ignora mitigación de defensa (0% reducción)' : `1 - (${targetDef} / (${targetDef} + ${defK}))`,
+            value: `×${(1 - targetMitigation).toFixed(3)}`,
+            confirmed: soulPerceptionBypass
+          },
+          {
+            step: 5,
+            label: 'Black Flash (crítico esperado)',
+            formula: blackFlashAllowed
+              ? `${(bfChance * 100).toFixed(1)}% prob. (Vows ${vowBfFreq.toFixed(1)}x) × ${bfMult.toFixed(2)}x daño`
+              : 'Deshabilitado (No CE o Flaw Sparkless)',
+            value: `${physicalAvg.toFixed(1)} DMG prom.`,
+            confirmed: !blackFlashAllowed
+          }
+        ]
+      : [
+          {
+            step: 1,
+            label: 'Sin arma ni Strength asignada',
+            formula: 'Equipa un arma o asigna Strength para calcular daño físico.',
+            value: '0.0',
+            confirmed: true
+          }
+        ],
     technique: hasTech
       ? [
           {
@@ -631,6 +671,7 @@ export function calculateBuild(rawBuild) {
 
   return {
     build,
+    skillTree,
     entities: {
       grade,
       clan,
@@ -647,7 +688,7 @@ export function calculateBuild(rawBuild) {
       activeVows
     },
     skillTreeSummary: {
-      nodeCount: activeSkillNodes.filter((n) => n.id !== 'start').length,
+      nodeCount: activeSkillNodes.length,
       cursePointsSpent,
       hasRct,
       parryWindowBonus,
@@ -693,6 +734,7 @@ export function calculateBuild(rawBuild) {
       techniqueBlackFlash,
       techniqueAvg,
       hasTech,
+      hasAnyPhysSetup,
       blackFlashAllowed,
       bfChance,
       bfMult,

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calamity-builder-v2';
+const CACHE_NAME = 'calamity-builder-v3';
 
 const APP_SHELL = [
   './',

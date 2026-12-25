@@ -29,13 +29,18 @@ export function sanitizeBuild(input) {
   return {
     ...base,
     ...input,
+    clanId: input.clanId || null,
+    pathId: input.pathId || null,
+    techniqueId: input.techniqueId || null,
+    specialId: input.specialId || null,
+    clothingId: input.clothingId || null,
     perks: Array.isArray(input.perks) ? [...new Set(input.perks)] : [],
     flaws: Array.isArray(input.flaws) ? [...new Set(input.flaws)] : [],
     weapons: Array.isArray(input.weapons) ? [input.weapons[0] || null, input.weapons[1] || null] : [null, null],
     accessories: Array.isArray(input.accessories)
       ? [input.accessories[0] || null, input.accessories[1] || null, input.accessories[2] || null]
       : [null, null, null],
-    skillNodes: Array.isArray(input.skillNodes) ? [...new Set(['start', ...input.skillNodes])] : ['start'],
+    skillNodes: Array.isArray(input.skillNodes) ? [...new Set(input.skillNodes.filter((id) => id !== 'start'))] : [],
     equippedVows: Array.isArray(input.equippedVows) ? [...new Set(input.equippedVows)] : [],
     activeStatuses: Array.isArray(input.activeStatuses) ? [...new Set(input.activeStatuses)] : [],
     allocatedStats: { ...base.allocatedStats, ...(input.allocatedStats || {}) },
