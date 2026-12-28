@@ -16,9 +16,12 @@ export const GAME_DATA = {
     baseBuildPoints: 20,
     maxFlawRefund: 10,
     maxTotalBuildPoints: 30,
+    baseStatValue: 1,
+    startingStatPoints: 5,
+    minCurseLevel: 1,
+    maxCurseLevel: 60,
     statPointsPerLevel: 17,
     cursePointsPerLevel: 2,
-    bonusCursePointsEvery10: 6,
     defaultWeaponSlots: 2,
     rikaExtraStorageSlots: 10,
     barelyAnyCeToolSlots: 5
@@ -89,13 +92,13 @@ export const GAME_DATA = {
   },
 
   stats: [
-    { id: 'output', label: 'Output', short: 'OUT', color: '#c084fc', desc: 'Escala el daño de Técnicas Malditas y desbloquea nodos del Skill Tree.' },
-    { id: 'reserves', label: 'Reserves', short: 'RES', color: '#38bdf8', desc: 'Aumenta tu reserva máxima de Energía Maldita (CE).' },
     { id: 'strength', label: 'Strength', short: 'STR', color: '#f97316', desc: 'Escala el daño físico (M1, artes marciales y armas/cursed tools).' },
     { id: 'defense', label: 'Defense', short: 'DEF', color: '#22c55e', desc: 'Reduce el daño físico recibido.' },
     { id: 'agility', label: 'Agility', short: 'AGI', color: '#facc15', desc: 'Velocidad de movimiento y respuesta física.' },
+    { id: 'intelligence', label: 'Intelligence', short: 'INT', color: '#e879f9', desc: 'Atributo de utilidad/intercambio en clanes.' },
+    { id: 'output', label: 'Output', short: 'OUT', color: '#c084fc', desc: 'Escala el daño de Técnicas Malditas y desbloquea nodos del Skill Tree.' },
     { id: 'barrier', label: 'Barrier', short: 'BAR', color: '#60a5fa', desc: 'Estadística defensiva para barreras, dominios y guardia.' },
-    { id: 'intelligence', label: 'Intelligence', short: 'INT', color: '#e879f9', desc: 'Atributo de utilidad/intercambio en clanes.' }
+    { id: 'reserves', label: 'Reserves', short: 'RES', color: '#38bdf8', desc: 'Aumenta tu reserva máxima de Energía Maldita (CE).' }
   ],
 
   grades: [
@@ -439,6 +442,7 @@ export const GAME_DATA = {
       icon: 'assets/icons/tech-tenshadows.svg',
       build: {
         name: 'Megumi Ten Shadows',
+        curseLevel: 60,
         gradeId: 'special_grade',
         clanId: 'zenin',
         pathId: 'sorcerer',
@@ -451,7 +455,7 @@ export const GAME_DATA = {
         clothingId: 'black_gi',
         skillNodes: ['start', 'curse_root', 'technique_anchor', 'ts_dogs', 'ts_toad', 'ts_nue', 'ts_serpent'],
         equippedVows: [],
-        allocatedStats: { output: 260, reserves: 260, strength: 120, defense: 180, agility: 200, barrier: 160, intelligence: 80 }
+        allocatedStats: { output: 300, reserves: 300, strength: 51, defense: 111, agility: 201, barrier: 51, intelligence: 1 }
       }
     },
     {
@@ -460,6 +464,7 @@ export const GAME_DATA = {
       icon: 'assets/icons/tech-shrine.svg',
       build: {
         name: 'Sukuna Shrine',
+        curseLevel: 60,
         gradeId: 'special_grade',
         clanId: 'itadori',
         pathId: 'sorcerer',
@@ -473,7 +478,7 @@ export const GAME_DATA = {
         clothingId: 'jogos_set',
         skillNodes: ['start', 'curse_root', 'technique_anchor', 'shr_dismantle', 'shr_cleave', 'shr_web', 'art_rct', 'shr_fuga'],
         equippedVows: ['vow_unused_weapons_ct60'],
-        allocatedStats: { output: 300, reserves: 260, strength: 220, defense: 200, agility: 180, barrier: 160, intelligence: 80 }
+        allocatedStats: { output: 300, reserves: 300, strength: 211, defense: 101, agility: 101, barrier: 1, intelligence: 1 }
       }
     },
     {
@@ -482,6 +487,7 @@ export const GAME_DATA = {
       icon: 'assets/icons/rika.svg',
       build: {
         name: 'Yuta Copy (Rika)',
+        curseLevel: 60,
         gradeId: 'special_grade',
         clanId: 'okkotsu',
         pathId: 'sorcerer',
@@ -494,7 +500,7 @@ export const GAME_DATA = {
         clothingId: 'yutas_set',
         skillNodes: ['start', 'curse_root', 'technique_anchor', 'dyn_copy_rika_0', 'art_rct'],
         equippedVows: ['vow_unused_weapons_ct60', 'vow_three_word_chant_ce45'],
-        allocatedStats: { output: 280, reserves: 300, strength: 160, defense: 200, agility: 180, barrier: 180, intelligence: 80 }
+        allocatedStats: { output: 300, reserves: 300, strength: 51, defense: 111, agility: 51, barrier: 201, intelligence: 1 }
       }
     },
     {
@@ -503,6 +509,7 @@ export const GAME_DATA = {
       icon: 'assets/icons/clan-gojo.svg',
       build: {
         name: 'Gojo Limitless',
+        curseLevel: 60,
         gradeId: 'special_grade',
         clanId: 'gojo',
         pathId: 'sorcerer',
@@ -515,7 +522,7 @@ export const GAME_DATA = {
         clothingId: 'black_gi',
         skillNodes: ['start', 'curse_root', 'technique_anchor', 'lim_red', 'lim_blue', 'lim_infinity', 'lim_teleport', 'art_rct', 'lim_purple'],
         equippedVows: ['vow_unused_weapons_ct60'],
-        allocatedStats: { output: 300, reserves: 280, strength: 80, defense: 180, agility: 200, barrier: 200, intelligence: 80 }
+        allocatedStats: { output: 300, reserves: 300, strength: 1, defense: 62, agility: 51, barrier: 300, intelligence: 1 }
       }
     },
     {
@@ -524,6 +531,7 @@ export const GAME_DATA = {
       icon: 'assets/icons/cursed-tool.svg',
       build: {
         name: 'Toji Heavenly Restriction',
+        curseLevel: 60,
         gradeId: 'special_grade',
         clanId: 'zenin',
         pathId: 'no_cursed_energy',
@@ -536,7 +544,7 @@ export const GAME_DATA = {
         clothingId: 'tojis_set',
         skillNodes: ['start', 'hr_predators_stride', 'hr_tool_master', 'hr_nothing_to_read', 'hr_thick_hide', 'hr_flesh_mends', 'hr_barrier_breaker', 'hr_sorcerer_killer'],
         equippedVows: [],
-        allocatedStats: { output: 0, reserves: 0, strength: 300, defense: 260, agility: 300, barrier: 0, intelligence: 0 }
+        allocatedStats: { output: 0, reserves: 0, strength: 300, defense: 300, agility: 300, barrier: 112, intelligence: 1 }
       }
     },
     {
@@ -545,6 +553,7 @@ export const GAME_DATA = {
       icon: 'assets/icons/clan-zenin.svg',
       build: {
         name: 'Naoya Projection Sorcery',
+        curseLevel: 60,
         gradeId: 'special_grade_1',
         clanId: 'zenin',
         pathId: 'sorcerer',
@@ -557,7 +566,7 @@ export const GAME_DATA = {
         clothingId: 'naoyas_set',
         skillNodes: ['start', 'curse_root', 'technique_anchor', 'dyn_projection_sorcery_0', 'dyn_projection_sorcery_1', 'str_root', 'ma_rush'],
         equippedVows: [],
-        allocatedStats: { output: 200, reserves: 150, strength: 220, defense: 140, agility: 250, barrier: 100, intelligence: 60 }
+        allocatedStats: { output: 250, reserves: 151, strength: 250, defense: 112, agility: 250, barrier: 1, intelligence: 1 }
       }
     },
     {
@@ -566,6 +575,7 @@ export const GAME_DATA = {
       icon: 'assets/icons/clan-zenin.svg',
       build: {
         name: 'Maki Soul Split HR',
+        curseLevel: 60,
         gradeId: 'special_grade',
         clanId: 'zenin',
         pathId: 'no_cursed_energy',
@@ -578,7 +588,7 @@ export const GAME_DATA = {
         clothingId: 'makis_set',
         skillNodes: ['start', 'hr_predators_stride', 'hr_tool_master', 'hr_thick_hide', 'hr_flesh_mends', 'hr_barrier_breaker'],
         equippedVows: [],
-        allocatedStats: { output: 0, reserves: 0, strength: 300, defense: 280, agility: 280, barrier: 0, intelligence: 0 }
+        allocatedStats: { output: 0, reserves: 0, strength: 300, defense: 300, agility: 300, barrier: 112, intelligence: 1 }
       }
     },
     {
@@ -587,6 +597,7 @@ export const GAME_DATA = {
       icon: 'assets/icons/tech-blood.svg',
       build: {
         name: 'Choso Blood Manipulation',
+        curseLevel: 60,
         gradeId: 'special_grade_1',
         clanId: 'kamo',
         pathId: 'sorcerer',
@@ -599,7 +610,7 @@ export const GAME_DATA = {
         clothingId: 'chosos_set',
         skillNodes: ['start', 'curse_root', 'technique_anchor', 'dyn_blood_manipulation_0', 'dyn_blood_manipulation_1', 'def_root', 'def_clean_read'],
         equippedVows: [],
-        allocatedStats: { output: 240, reserves: 200, strength: 180, defense: 220, agility: 160, barrier: 140, intelligence: 80 }
+        allocatedStats: { output: 250, reserves: 250, strength: 151, defense: 250, agility: 112, barrier: 1, intelligence: 1 }
       }
     }
   ],

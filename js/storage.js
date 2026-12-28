@@ -1,4 +1,4 @@
-import { createDefaultBuild, createEmptyBuild } from './calculator.js';
+import { createDefaultBuild, createEmptyBuild, normalizeCurseLevel } from './calculator.js';
 
 const STORAGE_KEY_SAVED = 'calamity_builder_saved_builds_v1';
 const STORAGE_KEY_CURRENT = 'calamity_builder_current_build_v1';
@@ -29,6 +29,9 @@ export function sanitizeBuild(input) {
   return {
     ...base,
     ...input,
+    curseLevel: Object.prototype.hasOwnProperty.call(input, 'curseLevel')
+      ? normalizeCurseLevel(input.curseLevel)
+      : null,
     clanId: input.clanId || null,
     pathId: input.pathId || null,
     techniqueId: input.techniqueId || null,

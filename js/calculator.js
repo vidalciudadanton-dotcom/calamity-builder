@@ -3,10 +3,67 @@ import { composeSkillTree } from '../data/skillTree.js';
 
 const byId = (list, id) => (id ? list.find((item) => item.id === id) || null : null);
 
+export function normalizeCurseLevel(rawLevel) {
+  if (rawLevel === null || rawLevel === undefined || rawLevel === '') return null;
+  const n = Math.floor(Number(rawLevel));
+  if (!Number.isFinite(n)) return null;
+  const minLv = GAME_DATA.meta.minCurseLevel ?? 1;
+  const maxLv = GAME_DATA.meta.maxCurseLevel ?? 60;
+  return Math.max(minLv, Math.min(maxLv, n));
+}
+
+export function getLevelBudget(curseLevel) {
+  const startPts = GAME_DATA.meta.startingStatPoints ?? 5;
+  const perLvStat = GAME_DATA.meta.statPointsPerLevel ?? 17;
+  const perLvCp = GAME_DATA.meta.cursePointsPerLevel ?? 2;
+  const baseStatVal = GAME_DATA.meta.baseStatValue ?? 1;
+  const basePointsTotal = baseStatVal * GAME_DATA.stats.length; // 7
+  const maxLv = GAME_DATA.meta.maxCurseLevel ?? 60;
+  const maxLevelPoints = startPts + perLvStat * (maxLv - 1); // 1008
+  const maxLevelRawSum = maxLevelPoints + basePointsTotal; // 1015
+
+  if (curseLevel === null || curseLevel === undefined) {
+    return {
+      level: null,
+      isLevelSet: false,
+      availablePoints: null,
+      rawSumAvailable: null,
+      basePointsTotal,
+      cursePointsEarned: null,
+      maxLevel: maxLv,
+      maxLevelPoints,
+      maxLevelRawSum,
+      perLevelStatPoints: perLvStat,
+      perLevelCursePoints: perLvCp,
+      startingPoints: startPts
+    };
+  }
+
+  const level = normalizeCurseLevel(curseLevel);
+  const levelUps = Math.max(0, level - 1);
+  const availablePoints = startPts + perLvStat * levelUps;
+  return {
+    level,
+    isLevelSet: true,
+    levelUps,
+    availablePoints,
+    rawSumAvailable: availablePoints + basePointsTotal,
+    basePointsTotal,
+    cursePointsEarned: perLvCp * levelUps,
+    maxLevel: maxLv,
+    maxLevelPoints,
+    maxLevelRawSum,
+    perLevelStatPoints: perLvStat,
+    perLevelCursePoints: perLvCp,
+    startingPoints: startPts
+  };
+}
+
 export function createEmptyBuild() {
   return {
     name: '',
     lifeMode: 'infinite',
+    curseLevel: 1,
     gradeId: 'grade_4',
     clanId: null,
     pathId: null,
@@ -23,13 +80,13 @@ export function createEmptyBuild() {
     skillDiamonds: [],
     equippedVows: [],
     allocatedStats: {
-      output: 0,
-      reserves: 0,
-      strength: 0,
-      defense: 0,
-      agility: 0,
-      barrier: 0,
-      intelligence: 0
+      strength: 1,
+      defense: 1,
+      agility: 1,
+      intelligence: 1,
+      output: 1,
+      barrier: 1,
+      reserves: 1
     },
     vows: {
       ctDmg: 0,
@@ -54,6 +111,7 @@ export function createDefaultBuild() {
   return {
     name: 'Gojo Limitless Burst',
     lifeMode: 'infinite',
+    curseLevel: 60,
     gradeId: 'special_grade',
     clanId: 'gojo',
     pathId: 'sorcerer',
@@ -70,13 +128,13 @@ export function createDefaultBuild() {
     skillDiamonds: ['lim_red_d1', 'art_rct_d1'],
     equippedVows: ['vow_unused_weapons_ct60', 'vow_three_word_chant_ce45'],
     allocatedStats: {
+      strength: 1,
+      defense: 62,
+      agility: 51,
+      intelligence: 1,
       output: 300,
-      reserves: 250,
-      strength: 50,
-      defense: 150,
-      agility: 150,
-      barrier: 150,
-      intelligence: 50
+      barrier: 300,
+      reserves: 300
     },
     vows: {
       ctDmg: 0,
@@ -110,6 +168,9 @@ export function calculateBuild(rawBuild) {
   const build = {
     ...defaults,
     ...rawBuild,
+    curseLevel: rawBuild && Object.prototype.hasOwnProperty.call(rawBuild, 'curseLevel')
+      ? normalizeCurseLevel(rawBuild.curseLevel)
+      : defaults.curseLevel,
     clanId: rawBuild?.clanId || null,
     pathId: rawBuild?.pathId || null,
     techniqueId: rawBuild?.techniqueId || null,
@@ -255,7 +316,9 @@ export function calculateBuild(rawBuild) {
     });
   }
 
-  // 3. Topes y suma de los 7 Stats
+  // 3. Topes, Investment Points (nivel exacto 1–60) y suma de los 7 Stats
+  // Regla estricta: todas las stats empiezan en 1 por defecto (salvo cap 0 en Full HR).
+  // Los bonos (+X) de clan, path, ropa, reliquias o vows NO consumen Investment Points.
   const stats = {};
   const gearStatTotals = {};
   for (const acc of equippedAccessories) {
@@ -270,6 +333,12 @@ export function calculateBuild(rawBuild) {
     }
   }
 
+  const levelBudget = getLevelBudget(build.curseLevel);
+  let statPointsSpent = 0;
+  let rawStatSumCurrent = 0;
+  const overCapStats = [];
+  const belowMinStats = [];
+
   for (const st of GAME_DATA.stats) {
     let cap = grade.statCap;
     if (path?.capMultiplierStats && path.capMultiplierStats[st.id]) {
@@ -279,28 +348,109 @@ export function calculateBuild(rawBuild) {
       cap = path.statCapsOverride[st.id];
     }
 
-    const minBase = (path?.minBaseStats && path.minBaseStats[st.id]) || 0;
-    const rawAlloc = Number(build.allocatedStats[st.id] ?? 0);
-    const allocated = Math.max(minBase, Math.min(cap, Number.isFinite(rawAlloc) ? rawAlloc : 0));
+    const baseStart = cap === 0 ? 0 : (GAME_DATA.meta.baseStatValue ?? 1);
+    const minBase = cap === 0 ? 0 : Math.max(baseStart, (path?.minBaseStats && path.minBaseStats[st.id]) || baseStart);
+    const costToCap = Math.max(0, cap - baseStart);
+
+    const parsedRaw = Math.floor(Number(build.allocatedStats[st.id] ?? baseStart));
+    const allocated = Number.isFinite(parsedRaw) ? Math.max(0, parsedRaw) : baseStart;
+    const isOverCap = allocated > cap;
+    const isBelowMin = allocated < minBase;
+    if (isOverCap) overCapStats.push({ id: st.id, label: st.label, allocated, cap });
+    if (isBelowMin) belowMinStats.push({ id: st.id, label: st.label, allocated, minBase });
+
+    const pointsSpent = Math.max(0, allocated - baseStart);
+    statPointsSpent += pointsSpent;
+    rawStatSumCurrent += allocated;
+
+    const effectiveBase = Math.min(cap, allocated);
     const clanMod = (clan?.stats && clan.stats[st.id]) || 0;
     const pathMod = (path?.stats && path.stats[st.id]) || 0;
     const gearMod = gearStatTotals[st.id] || 0;
-    const total = Math.max(0, allocated + clanMod + pathMod + gearMod);
+    const bonusMod = clanMod + pathMod + gearMod;
+    const total = Math.max(0, effectiveBase + bonusMod);
 
     stats[st.id] = {
       id: st.id,
       label: st.label,
       short: st.short,
       color: st.color,
+      baseStart,
       allocated,
+      effectiveBase,
+      pointsSpent,
+      costToCap,
       clanMod,
       pathMod,
       gearMod,
+      bonusMod,
       total,
       cap,
       minBase,
-      pctOfCap: cap > 0 ? Math.min(100, Math.round((total / cap) * 100)) : 0
+      isOverCap,
+      isBelowMin,
+      pctOfCap: cap > 0 ? Math.min(100, Math.round((effectiveBase / cap) * 100)) : 0
     };
+  }
+
+  const statPointsRemaining = levelBudget.isLevelSet
+    ? levelBudget.availablePoints - statPointsSpent
+    : null;
+  const statPointsDeficit = statPointsRemaining !== null && statPointsRemaining < 0
+    ? Math.abs(statPointsRemaining)
+    : 0;
+  const extraLevelsNeeded = statPointsDeficit > 0
+    ? Math.ceil(statPointsDeficit / levelBudget.perLevelStatPoints)
+    : 0;
+  const requiredLevel = levelBudget.isLevelSet
+    ? levelBudget.level + extraLevelsNeeded
+    : null;
+  const exceedsMaxLevel = requiredLevel !== null && requiredLevel > levelBudget.maxLevel;
+  const maxStatsAtGradeCap = (() => {
+    const costPerMax = Math.max(1, grade.statCap - 1);
+    const pool = levelBudget.isLevelSet ? levelBudget.availablePoints : 0;
+    const count = Math.floor(pool / costPerMax);
+    const leftover = pool - count * costPerMax;
+    return { costPerMax, count, leftover };
+  })();
+
+  const statBudget = {
+    ...levelBudget,
+    spent: statPointsSpent,
+    rawSumCurrent: rawStatSumCurrent,
+    remaining: statPointsRemaining,
+    deficit: statPointsDeficit,
+    extraLevelsNeeded,
+    requiredLevel,
+    exceedsMaxLevel,
+    overCapStats,
+    belowMinStats,
+    maxStatsAtGradeCap,
+    isValid: levelBudget.isLevelSet && statPointsDeficit === 0 && overCapStats.length === 0 && belowMinStats.length === 0
+  };
+
+  if (!levelBudget.isLevelSet) {
+    validations.push({
+      level: 'warning',
+      text: 'Indica tu Curse Level exacto (1–60) en Statistics para validar los Investment Points.'
+    });
+  } else if (statPointsDeficit > 0) {
+    validations.push({
+      level: 'error',
+      text: `Stats exceden el nivel ${levelBudget.level} por ${statPointsDeficit} Investment Points (gastas ${statPointsSpent} / ${levelBudget.availablePoints}; necesitas +${extraLevelsNeeded} nivel(es) → Lv ${requiredLevel}${exceedsMaxLevel ? ', supera el máx. Lv 60' : ''}).`
+    });
+  }
+  for (const ov of overCapStats) {
+    validations.push({
+      level: 'error',
+      text: `${ov.label} (${ov.allocated}) supera el tope de ${grade.name} (${ov.cap}).`
+    });
+  }
+  for (const bm of belowMinStats) {
+    validations.push({
+      level: 'warning',
+      text: `${bm.label} (${bm.allocated}) está por debajo del mínimo (${bm.minBase}).`
+    });
   }
 
   // 4. Árbol de Habilidades Dinámico (Skill Tree)
@@ -418,7 +568,8 @@ export function calculateBuild(rawBuild) {
   const f = build.formula;
   const hasAnyPhysSetup = Boolean(
     primaryWeapon ||
-    stats.strength.total > 0 ||
+    stats.strength.effectiveBase > stats.strength.baseStart ||
+    stats.strength.bonusMod > 0 ||
     vowPhysDmg > 0 ||
     activeSkillNodes.some((n) => n.branch === 'strength') ||
     selectedPerks.some((p) => p.modifiers.physAvgDmgBonus) ||
@@ -723,6 +874,7 @@ export function calculateBuild(rawBuild) {
     },
     validations,
     stats,
+    statBudget,
     vitals: {
       baseHp,
       maxHp,

@@ -1,6 +1,6 @@
 import { GAME_DATA } from '../data/gameData.js';
 import { composeSkillTree, travelLocations } from '../data/skillTree.js';
-import { calculateBuild, compareBuilds, createDefaultBuild, createEmptyBuild } from './calculator.js';
+import { calculateBuild, compareBuilds, createDefaultBuild, createEmptyBuild, normalizeCurseLevel } from './calculator.js';
 import {
   decodeBuildFromHash,
   deleteSavedBuild,
@@ -168,11 +168,18 @@ function pruneInvalidSkillNodes() {
 }
 
 function buildPlainTextSummary(calc) {
-  const { entities, budget, skillTreeSummary, vowsSummary, stats, damage } = calc;
+  const { entities, budget, skillTreeSummary, vowsSummary, stats, statBudget, damage } = calc;
+  const lvText = statBudget.isLevelSet
+    ? `Lv ${statBudget.level} (${statBudget.spent}/${statBudget.availablePoints} IP · ${
+        statBudget.deficit > 0
+          ? `Faltan ${statBudget.deficit}, +${statBudget.extraLevelsNeeded} lv -> Lv ${statBudget.requiredLevel}`
+          : `Sobran ${statBudget.remaining}`
+      })`
+    : 'Sin nivel definido';
   const lines = [
     `CALAMITY Roblox Build: ${state.build.name || 'Sin nombre'}`,
-    `Grade: ${entities.grade.name} | Life: ${state.build.lifeMode}`,
-    `Points: ${budget.spent.total} / ${budget.totalBudget} (${budget.remaining} left)`,
+    `Grade: ${entities.grade.name} (Cap ${entities.grade.statCap}) | ${lvText} | Life: ${state.build.lifeMode}`,
+    `Creation Points: ${budget.spent.total} / ${budget.totalBudget} (${budget.remaining} left)`,
     `Clan: ${entities.clan?.name || 'None'}`,
     `Path: ${entities.path?.name || 'None'}`,
     `Technique: ${entities.technique?.name || 'None'}`,
@@ -180,9 +187,10 @@ function buildPlainTextSummary(calc) {
     `Perks: ${entities.selectedPerks.length ? entities.selectedPerks.map((p) => p.name).join(', ') : 'None'}`,
     `Flaws: ${entities.selectedFlaws.length ? entities.selectedFlaws.map((f) => f.name).join(', ') : 'None'}`,
     `Weapons: ${entities.equippedWeapons.filter(Boolean).map((w) => w.name).join(', ') || 'None'}`,
-    `Skill Tree: ${skillTreeSummary.nodeCount} nodes (${skillTreeSummary.cursePointsSpent} CP)`,
+    `Skill Tree: ${skillTreeSummary.nodeCount} nodes (${skillTreeSummary.cursePointsSpent}${statBudget.isLevelSet ? `/${statBudget.cursePointsEarned}` : ''} CP)`,
     `Vows: ${vowsSummary.activeCount} active (CT +${vowsSummary.ctDmgPct}%, DR +${vowsSummary.drPct}%)`,
-    `Stats: OUT ${stats.output.total} | RES ${stats.reserves.total} | STR ${stats.strength.total} | DEF ${stats.defense.total} | AGI ${stats.agility.total} | BAR ${stats.barrier.total} | INT ${stats.intelligence.total}`,
+    `Stats Base (sum ${statBudget.rawSumCurrent}): ${GAME_DATA.stats.map((st) => `${st.short} ${stats[st.id].allocated}`).join(' | ')}`,
+    `Stats Total (+bonos azul): ${GAME_DATA.stats.map((st) => `${st.short} ${stats[st.id].total}`).join(' | ')}`,
     `Est. Avg DMG -> Phys: ${damage.physicalAvg.toFixed(1)} | Tech: ${damage.techniqueAvg.toFixed(1)}`
   ];
   return lines.join('\n');
@@ -978,7 +986,8 @@ function renderTravelView() {
    VISTA 4: STATISTICS, COMPARADOR Y CÓMO SE CALCULA
    ========================================================= */
 function renderStatisticsView(calc, diff, compRef) {
-  const { vitals, damage, stats, breakdown, vowsSummary, skillTreeSummary } = calc;
+  const { vitals, damage, stats, statBudget, entities, breakdown, vowsSummary, skillTreeSummary } = calc;
+  const fmt = (n) => Number(n).toLocaleString('es-ES');
 
   const renderSteps = (steps) => steps.map((st) => `
     <div class="breakdown-step">
@@ -992,6 +1001,37 @@ function renderStatisticsView(calc, diff, compRef) {
 
   const t = state.build.toggles;
   const f = state.build.formula;
+
+  let statusClass = 'warning';
+  let statusTitle = 'Nivel sin especificar';
+  let statusBody = 'Indica tu Curse Level exacto (1–60) para calcular y validar tus Investment Points.';
+  if (statBudget.isLevelSet) {
+    if (statBudget.deficit > 0) {
+      statusClass = 'error';
+      statusTitle = `Build no válida · Faltan ${fmt(statBudget.deficit)} Investment Points`;
+      statusBody = `Necesitas +${statBudget.extraLevelsNeeded} nivel(es) adicional(es) (→ Lv ${statBudget.requiredLevel}${statBudget.exceedsMaxLevel ? ', supera el máximo actual Lv 60' : ''}).`;
+    } else if (statBudget.overCapStats.length > 0) {
+      statusClass = 'error';
+      statusTitle = `Build no válida · ${statBudget.overCapStats.length} stat(s) sobre el Stat Cap`;
+      statusBody = statBudget.overCapStats.map((ov) => `${ov.label}: ${ov.allocated} > ${ov.cap}`).join(' · ');
+    } else if (statBudget.belowMinStats.length > 0) {
+      statusClass = 'warning';
+      statusTitle = `Revisa mínimos (${statBudget.belowMinStats.length} stat(s))`;
+      statusBody = statBudget.belowMinStats.map((bm) => `${bm.label}: ${bm.allocated} < ${bm.minBase}`).join(' · ');
+    } else if (statBudget.remaining === 0) {
+      statusClass = 'ok';
+      statusTitle = 'Build válida · Ajuste exacto (0 pts sin gastar)';
+      statusBody = `Todos los ${fmt(statBudget.availablePoints)} Investment Points del nivel ${statBudget.level} están asignados.`;
+    } else {
+      statusClass = 'ok';
+      statusTitle = `Build válida · Sobran ${fmt(statBudget.remaining)} Investment Points`;
+      statusBody = `Has gastado ${fmt(statBudget.spent)} de ${fmt(statBudget.availablePoints)} pts disponibles en nivel ${statBudget.level}.`;
+    }
+  }
+
+  const gradeCap = entities.grade.statCap;
+  const gradeCostToCap = Math.max(0, gradeCap - 1);
+  const cpOver = statBudget.isLevelSet && skillTreeSummary.cursePointsSpent > statBudget.cursePointsEarned;
 
   els.viewRoot.innerHTML = `
     <div class="kpi-grid">
@@ -1012,28 +1052,108 @@ function renderStatisticsView(calc, diff, compRef) {
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><span>CE Index · CP</span>${diff ? formatDelta(diff.cursedEnergyIndex) : ''}</div>
-        <div class="kpi-value">${vitals.cursedEnergyIndex} <span style="font-size:15px;color:var(--soft)">(${skillTreeSummary.cursePointsSpent} CP)</span></div>
-        <div class="kpi-sub">${vitals.ceCostReduction > 0 ? `Six Eyes -${Math.round(vitals.ceCostReduction * 100)}% CE` : 'Coste CE estándar'}</div>
+        <div class="kpi-value">${vitals.cursedEnergyIndex} <span style="font-size:15px;color:var(--soft)">(${skillTreeSummary.cursePointsSpent}${statBudget.isLevelSet ? `/${statBudget.cursePointsEarned}` : ''} CP)</span></div>
+        <div class="kpi-sub">${vitals.ceCostReduction > 0 ? `Six Eyes -${Math.round(vitals.ceCostReduction * 100)}% CE` : 'Coste CE estándar'}${cpOver ? ' · ⚠ Excede CP' : ''}</div>
       </div>
     </div>
 
     <div class="stats-layout">
       <section class="panel-std">
-        <div class="panel-head"><h2>Statistics</h2><button type="button" class="btn-ghost" id="btnMaxStats">Max al Grado</button></div>
+        <div class="panel-head">
+          <h2>Statistics</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn-ghost" id="btnResetStatsToOne" title="Poner las 7 stats base en 1">Todo a 1</button>
+            <button type="button" class="btn-ghost" id="btnMaxStats" title="Repartir puntos disponibles hasta el Stat Cap">Auto-Max (Lv ${statBudget.isLevelSet ? statBudget.level : '?'})</button>
+          </div>
+        </div>
+
+        <div class="level-budget-card">
+          <div class="level-control-row">
+            <div class="level-input-group">
+              <label for="curseLevelInput">Curse Level (N)</label>
+              <input type="number" id="curseLevelInput" class="stat-input-num level-num-input" data-curse-level-input min="1" max="60" placeholder="1–60" value="${statBudget.isLevelSet ? statBudget.level : ''}">
+              <div class="level-quick-btns">
+                <button type="button" class="btn-ghost btn-xs" data-set-level="1">Lv 1</button>
+                <button type="button" class="btn-ghost btn-xs" data-set-level="30">Lv 30</button>
+                <button type="button" class="btn-ghost btn-xs" data-set-level="60">Lv 60</button>
+              </div>
+            </div>
+            <div class="level-meta-tags">
+              <span class="tag tag-gold">${escapeHtml(entities.grade.name)} · Cap ${gradeCap} (${gradeCostToCap} pts)</span>
+              <span class="tag ${cpOver ? 'tag-red' : ''}" title="Los Curse Points son exclusivos del Skill Tree y NO se suman a las stats">CP Skill Tree: ${skillTreeSummary.cursePointsSpent}/${statBudget.isLevelSet ? statBudget.cursePointsEarned : '—'}</span>
+            </div>
+          </div>
+
+          <input type="range" class="level-slider" data-curse-level-slider min="1" max="60" step="1" value="${statBudget.isLevelSet ? statBudget.level : 1}" aria-label="Selector de Curse Level">
+
+          <div class="ip-metrics-grid">
+            <div class="ip-metric">
+              <span class="ip-k">1. Disponibles ${statBudget.isLevelSet ? `(Lv ${statBudget.level})` : ''}</span>
+              <strong class="ip-v">${statBudget.isLevelSet ? `${fmt(statBudget.availablePoints)} pts` : '—'}</strong>
+              <span class="ip-sub">${statBudget.isLevelSet ? `5 + 17×(${statBudget.level}−1) · Bruta: ${fmt(statBudget.rawSumAvailable)}` : 'Ref. Lv 60: 1.008 pts (1.015 bruta)'}</span>
+            </div>
+            <div class="ip-metric">
+              <span class="ip-k">2. Gastados Σ(stat−1)</span>
+              <strong class="ip-v">${fmt(statBudget.spent)} pts</strong>
+              <span class="ip-sub">Suma bruta base: ${fmt(statBudget.rawSumCurrent)}</span>
+            </div>
+            <div class="ip-metric">
+              <span class="ip-k">3. Balance / Coste Cap</span>
+              <strong class="ip-v ${statBudget.isLevelSet ? (statBudget.deficit > 0 ? 'stat-neg' : 'stat-pos') : ''}">
+                ${statBudget.isLevelSet ? (statBudget.deficit > 0 ? `−${fmt(statBudget.deficit)} pts` : `+${fmt(statBudget.remaining)} libres`) : '—'}
+              </strong>
+              <span class="ip-sub">${statBudget.isLevelSet ? `${statBudget.maxStatsAtGradeCap.count} stats a ${gradeCap} + ${fmt(statBudget.maxStatsAtGradeCap.leftover)} sobrantes` : `1→${gradeCap} cuesta ${gradeCostToCap} pts`}</span>
+            </div>
+          </div>
+
+          <div class="stat-val-banner ${statusClass}">
+            <strong>${escapeHtml(statusTitle)}</strong>
+            <div>${escapeHtml(statusBody)}</div>
+          </div>
+          <p class="ip-footnote">Todas las stats base empiezan en <strong>1</strong> (7 pts iniciales incluidos). Subir 1→${gradeCap} cuesta <strong>${gradeCostToCap} pts</strong>. Los bonos <span class="bonus-blue">+X</span> de clan, path, ropa o reliquias <strong>no cuentan</strong> en los Investment Points. Los Curse Points (<strong>2×(N−1)</strong>) son solo para el Skill Tree.</p>
+        </div>
+
         ${GAME_DATA.stats.map((st) => {
           const s = stats[st.id];
-          const mod = s.clanMod + s.pathMod + s.gearMod;
+          const isLockedZero = s.cap === 0;
+          const bonusParts = [];
+          if (s.clanMod !== 0) bonusParts.push(`Clan ${s.clanMod > 0 ? '+' : ''}${s.clanMod}`);
+          if (s.pathMod !== 0) bonusParts.push(`Path ${s.pathMod > 0 ? '+' : ''}${s.pathMod}`);
+          if (s.gearMod !== 0) bonusParts.push(`Equipo ${s.gearMod > 0 ? '+' : ''}${s.gearMod}`);
+          const bonusText = s.bonusMod === 0
+            ? 'Sin bonos'
+            : `<span class="bonus-blue">${s.bonusMod > 0 ? '+' : ''}${s.bonusMod}</span>${bonusParts.length ? ` (${bonusParts.join(', ')})` : ''}`;
+
           return `
-            <div class="stat-row">
+            <div class="stat-row ${s.isOverCap ? 'over-cap' : ''} ${s.isBelowMin ? 'below-min' : ''}">
               <div class="stat-row-top">
-                <strong>${escapeHtml(s.label)} ${diff ? formatDelta(diff.stats[st.id]) : ''}</strong>
-                <span style="display:flex;align-items:center;gap:6px;font-family:var(--mono-font)">
-                  <input type="number" class="stat-input-num" data-stat-input="${s.id}" min="${s.minBase}" max="${s.cap}" value="${s.allocated}">
-                  <strong>${s.total}</strong><span style="color:var(--dim)">/${s.cap}</span>
-                </span>
+                <div class="stat-title-block">
+                  <strong>${escapeHtml(s.label)}</strong>
+                  <span class="stat-short-tag">${st.short}</span>
+                  ${diff ? formatDelta(diff.stats[st.id]) : ''}
+                  ${s.isOverCap ? `<span class="tag tag-red">EXCEDE CAP ${s.cap}</span>` : ''}
+                  ${s.isBelowMin ? `<span class="tag tag-gold">MÍN ${s.minBase}</span>` : ''}
+                </div>
+                <div class="stat-controls">
+                  <div class="stat-step-btns">
+                    <button type="button" class="btn-ghost btn-xs" data-stat-step="${st.id}:-10" ${isLockedZero ? 'disabled' : ''}>−10</button>
+                    <button type="button" class="btn-ghost btn-xs" data-stat-step="${st.id}:-1" ${isLockedZero ? 'disabled' : ''}>−1</button>
+                    <input type="number" class="stat-input-num" data-stat-input="${s.id}" min="0" max="999" value="${s.allocated}" ${isLockedZero ? 'disabled' : ''} aria-label="Base ${escapeHtml(s.label)}">
+                    <button type="button" class="btn-ghost btn-xs" data-stat-step="${st.id}:1" ${isLockedZero ? 'disabled' : ''}>+1</button>
+                    <button type="button" class="btn-ghost btn-xs" data-stat-step="${st.id}:10" ${isLockedZero ? 'disabled' : ''}>+10</button>
+                    <button type="button" class="btn-ghost btn-xs" data-stat-max="${st.id}" ${isLockedZero ? 'disabled' : ''} title="Subir hasta el tope del grado o puntos libres">Max</button>
+                  </div>
+                  <div class="stat-total-readout" title="Total efectivo (Base + Bonos)">
+                    ${s.bonusMod !== 0 ? `<span class="bonus-blue">${s.bonusMod > 0 ? '+' : ''}${s.bonusMod}</span>` : ''}
+                    <strong>${s.total}</strong><span style="color:var(--dim)">/${s.cap}</span>
+                  </div>
+                </div>
               </div>
-              <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${s.pctOfCap}%"></div></div>
-              <div class="stat-row-sub"><span>Base: ${s.allocated} · Clan/Path/Gear: ${mod >= 0 ? `+${mod}` : mod}</span><span>${s.pctOfCap}%</span></div>
+              <div class="stat-bar-track"><div class="stat-bar-fill ${s.isOverCap ? 'over' : ''}" style="width:${s.pctOfCap}%"></div></div>
+              <div class="stat-row-sub">
+                <span>Base: <strong>${s.allocated}</strong> · Coste: <strong>${s.pointsSpent} pts</strong>${s.cap > 0 ? ` (${s.costToCap} máx.)` : ' (bloqueada por Path)'} · Bonos (no cuentan): ${bonusText}</span>
+                <span>${s.pctOfCap}%</span>
+              </div>
             </div>
           `;
         }).join('')}
@@ -1046,7 +1166,7 @@ function renderStatisticsView(calc, diff, compRef) {
             <div class="saved-item ${isCmp ? 'comparing' : ''}">
               <div>
                 <div style="font-weight:700">${escapeHtml(entry.name)}</div>
-                <div style="font-size:11.5px;color:var(--dim)">${escapeHtml(c.entities.clan?.name || 'None')} · ${escapeHtml(c.entities.technique?.name || 'None')} · ${c.skillTreeSummary.cursePointsSpent} CP · ${c.vowsSummary.activeCount} Vows</div>
+                <div style="font-size:11.5px;color:var(--dim)">${c.statBudget.isLevelSet ? `Lv ${c.statBudget.level}` : 'Lv ?'} · ${escapeHtml(c.entities.clan?.name || 'None')} · ${escapeHtml(c.entities.technique?.name || 'None')} · ${c.statBudget.spent} IP · ${c.skillTreeSummary.cursePointsSpent} CP</div>
               </div>
               <div style="display:flex;gap:4px">
                 <button type="button" class="btn-ghost" data-load-saved="${entry.id}">Cargar</button>
@@ -1193,8 +1313,16 @@ function equipItem(type, id) {
   if (type === 'clan') state.build.clanId = state.build.clanId === id ? null : id;
   else if (type === 'path') {
     state.build.pathId = state.build.pathId === id ? null : id;
-    const p = GAME_DATA.paths.find((x) => x.id === id);
-    if (p && !p.allowsTechnique) state.build.techniqueId = null;
+    const activePath = GAME_DATA.paths.find((x) => x.id === state.build.pathId);
+    if (activePath && !activePath.allowsTechnique) state.build.techniqueId = null;
+    if (activePath?.id === 'no_cursed_energy') {
+      state.build.allocatedStats.output = 0;
+      state.build.allocatedStats.reserves = 0;
+    } else {
+      for (const st of GAME_DATA.stats) {
+        if ((state.build.allocatedStats[st.id] ?? 0) === 0) state.build.allocatedStats[st.id] = 1;
+      }
+    }
     pruneInvalidSkillNodes();
   } else if (type === 'technique') {
     state.build.techniqueId = state.build.techniqueId === id ? null : id;
@@ -1243,7 +1371,7 @@ function performFullBuildReset() {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
   renderAll();
-  showToast('Build reiniciada por completo (todo vacío y stats en 0)');
+  showToast('Build reiniciada por completo (Curse Level 1, stats base en 1 y 5 pts libres)');
 }
 
 async function copyShareLink() {
@@ -1404,11 +1532,67 @@ function bindEvents() {
     const status = e.target.closest('[data-toggle-status]');
     if (status) { toggleArray(state.build.activeStatuses, status.dataset.toggleStatus); renderAll(); return; }
 
+    const lvBtn = e.target.closest('[data-set-level]');
+    if (lvBtn) {
+      state.build.curseLevel = normalizeCurseLevel(lvBtn.dataset.setLevel);
+      renderAll();
+      return;
+    }
+    const statStepBtn = e.target.closest('[data-stat-step]');
+    if (statStepBtn) {
+      const [statId, deltaStr] = statStepBtn.dataset.statStep.split(':');
+      const delta = Number(deltaStr);
+      const c = calculateBuild(state.build);
+      const s = c.stats[statId];
+      if (!s || s.cap === 0) return;
+      const next = Math.max(s.baseStart, Math.min(s.cap, s.allocated + delta));
+      state.build.allocatedStats[statId] = next;
+      renderAll();
+      return;
+    }
+    const statMaxBtn = e.target.closest('[data-stat-max]');
+    if (statMaxBtn) {
+      const statId = statMaxBtn.dataset.statMax;
+      const c = calculateBuild(state.build);
+      const s = c.stats[statId];
+      if (!s || s.cap === 0) return;
+      if (c.statBudget.isLevelSet) {
+        const freeWithCurrent = Math.max(0, c.statBudget.availablePoints - (c.statBudget.spent - s.pointsSpent));
+        state.build.allocatedStats[statId] = Math.max(s.baseStart, Math.min(s.cap, s.baseStart + freeWithCurrent));
+      } else {
+        state.build.allocatedStats[statId] = s.cap;
+      }
+      renderAll();
+      return;
+    }
+    if (e.target.id === 'btnResetStatsToOne') {
+      const c = calculateBuild(state.build);
+      for (const st of GAME_DATA.stats) {
+        state.build.allocatedStats[st.id] = c.stats[st.id].cap === 0 ? 0 : 1;
+      }
+      renderAll();
+      showToast('Stats base reiniciadas a 1 (todos los Investment Points libres)');
+      return;
+    }
     if (e.target.id === 'btnMaxStats') {
       const c = calculateBuild(state.build);
-      for (const st of GAME_DATA.stats) state.build.allocatedStats[st.id] = c.stats[st.id].cap;
+      if (!c.statBudget.isLevelSet) {
+        showToast('Indica primero tu Curse Level exacto (1–60) para repartir puntos');
+        return;
+      }
+      let pool = c.statBudget.availablePoints;
+      for (const st of GAME_DATA.stats) {
+        const s = c.stats[st.id];
+        if (s.cap === 0) {
+          state.build.allocatedStats[st.id] = 0;
+          continue;
+        }
+        const canAdd = Math.max(0, Math.min(s.costToCap, pool));
+        state.build.allocatedStats[st.id] = s.baseStart + canAdd;
+        pool -= canAdd;
+      }
       renderAll();
-      showToast('Stats ajustados al tope del Grado/Path');
+      showToast(`Puntos de nivel ${c.statBudget.level} repartidos hasta el tope de ${c.entities.grade.name}`);
       return;
     }
     const loadS = e.target.closest('[data-load-saved]');
@@ -1430,8 +1614,39 @@ function bindEvents() {
 
   document.addEventListener('input', (e) => {
     if (e.target.id === 'invSearchInput') { state.invSearch = e.target.value; renderInventoryView(calculateBuild(state.build)); return; }
+    if (e.target.dataset?.curseLevelSlider !== undefined) {
+      state.build.curseLevel = normalizeCurseLevel(e.target.value);
+      renderAll();
+      const slider = document.querySelector('[data-curse-level-slider]');
+      if (slider) slider.focus();
+      return;
+    }
+    if (e.target.dataset?.curseLevelInput !== undefined) {
+      const raw = e.target.value;
+      const selStart = e.target.selectionStart;
+      state.build.curseLevel = raw === '' ? null : normalizeCurseLevel(raw);
+      renderAll();
+      const inp = document.getElementById('curseLevelInput');
+      if (inp) {
+        inp.focus();
+        try { if (selStart !== null) inp.setSelectionRange(selStart, selStart); } catch {}
+      }
+      return;
+    }
     const statKey = e.target.dataset?.statInput;
-    if (statKey) { state.build.allocatedStats[statKey] = Number(e.target.value || 0); renderAll(); return; }
+    if (statKey) {
+      const raw = e.target.value;
+      const parsed = Math.floor(Number(raw));
+      state.build.allocatedStats[statKey] = raw === '' ? 1 : (Number.isFinite(parsed) ? Math.max(0, parsed) : 1);
+      renderAll();
+      const inp = document.querySelector(`[data-stat-input="${statKey}"]`);
+      if (inp) {
+        inp.focus();
+        const len = inp.value.length;
+        try { inp.setSelectionRange(len, len); } catch {}
+      }
+      return;
+    }
     const vowField = e.target.dataset?.vowField;
     if (vowField) { state.build.vows[vowField] = Number(e.target.value || 0); renderAll(); return; }
     const fKey = e.target.dataset?.formulaKey;
@@ -1459,7 +1674,7 @@ async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) { els.swStatus.textContent = 'Sin soporte SW'; return; }
   try {
     await navigator.serviceWorker.register('./sw.js');
-    els.swStatus.textContent = 'PWA Offline lista (v5)';
+    els.swStatus.textContent = 'PWA Offline lista (v6)';
   } catch {
     els.swStatus.textContent = 'Modo local';
   }

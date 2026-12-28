@@ -43,7 +43,16 @@ El juego cuenta con **7 atributos**:
 6. **Barrier:** Estadística defensiva para barreras/guardia.
 7. **Intelligence (INT):** Atributo de utilidad/intercambio en clanes.
 
-**Progresión de puntos (reportado en gameplay):** 17 Stat Points y 2 Curse Points por Curse Level (+6 Curse Points extra cada 10 niveles).
+**Progresión exacta de niveles y Investment Points (reglas verificadas):**
+- Todas las 7 estadísticas empiezan en **1** por defecto (**7 puntos base** ya incluidos en el personaje).
+- **Nivel inicial:** `1` (**5 Investment Points** libres para repartir).
+- **Nivel máximo actual:** `60` (hasta 59 subidas de nivel).
+- **Por cada subida de Curse Level:** **17 Investment Points** (stats) + **2 Curse Points** (Skill Tree; **no** se suman a las stats).
+- **Fórmula de puntos repartibles (`N` entre 1 y 60):** `5 + 17 * (N - 1)`.
+- **Fórmula de suma bruta de las 7 stats:** `5 + 17 * (N - 1) + 7`.
+- **Referencia a nivel 60:** `5 + (59 * 17) = 1.008` puntos repartibles (`1.015` de suma bruta).
+- **Coste hasta el tope:** en Special Grade (cap **300**), subir una stat de `1` a `300` cuesta **299 pts**. A nivel 60 da para maxear **3 stats a 300** (`897 pts`) y sobran **111 pts** repartibles.
+- **Bonificadores (`+X` en azul):** ropa, sets, reliquias, perks, clanes, paths y Binding Vows **no cuentan** dentro de los Investment Points; el presupuesto se valida solo sobre los valores base.
 
 **Topes de stat y HP base por Grado (Trello Oficial):**
 | Grado | Tope por Stat | HP Base |
